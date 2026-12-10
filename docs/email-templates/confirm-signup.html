@@ -1,0 +1,19 @@
+<!-- Telesure WACRM: paste into Supabase → Authentication → Email Templates -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fc;padding:32px 16px;font-family:Inter,Segoe UI,Arial,sans-serif;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;border:1px solid #e3e9f5;">
+      <tr><td style="padding:28px 32px 8px;">
+        <img src="{{ .SiteURL }}/brand/telesure-wordmark.png" alt="Telesure" width="140" height="30" style="display:block;border:0;">
+      </td></tr>
+      <tr><td style="padding:16px 32px 8px;color:#08194a;">
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;">Confirm your email</h1>
+        <p style="margin:0 0 24px;font-size:15px;line-height:22px;color:#3b4a6b;">Welcome to Telesure WACRM. Confirm <strong>{{ .Email }}</strong> to finish creating your account.</p>
+        <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup&amp;next=/dashboard" style="display:inline-block;background:#1554d6;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:8px;">Confirm email</a>
+        <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#6b7896;">If you didn’t sign up for Telesure WACRM, you can ignore this email.</p>
+      </td></tr>
+      <tr><td style="padding:24px 32px 28px;border-top:1px solid #eef2f9;font-size:12px;line-height:18px;color:#8a96b0;">
+        Telesure WACRM · <a href="https://telesure.in" style="color:#1554d6;text-decoration:none;">telesure.in</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>

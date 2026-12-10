@@ -159,7 +159,23 @@ html[data-mode="light"] {
 
 /* ---- ACCENT: primary color ---- */
 
+/* Telesure brand (default): #1554d6 blue from telesure.in, with its
+   #ffb42e amber as the secondary chart colour. */
 :root,
+html[data-theme="telesure"] {
+  --primary: oklch(0.496 0.209 262.4);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-hover: oklch(0.57 0.2 262.4);
+  --primary-soft: oklch(0.496 0.209 262.4 / 0.12);
+  --primary-soft-2: oklch(0.496 0.209 262.4 / 0.22);
+  --ring: oklch(0.496 0.209 262.4);
+  --chart-1: oklch(0.496 0.209 262.4);
+  --chart-2: oklch(0.821 0.161 76.1);
+  --sidebar-primary: oklch(0.496 0.209 262.4);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.496 0.209 262.4);
+}
+
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
