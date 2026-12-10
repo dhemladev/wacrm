@@ -1,0 +1,40 @@
+name: Automations cron
+
+# Pings the app's cron endpoints so automation Wait steps resume,
+# wait-for-reply runs expire, time-based automations fire, and flow
+# timers advance. GitHub runs schedules at most every 5 minutes and may
+# start them a few minutes late under load.
+#
+# Needs the repo secret AUTOMATION_CRON_SECRET, with the same value as
+# the AUTOMATION_CRON_SECRET environment variable in Vercel.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: automations-cron
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: https://wacrm.telesure.in
+      CRON_SECRET: ${{ secrets.AUTOMATION_CRON_SECRET }}
+    steps:
+      - name: Automations cron
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 120 \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            "${BASE_URL}/api/automations/cron"
+      - name: Flows cron
+        if: always()
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 120 \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            "${BASE_URL}/api/flows/cron"
