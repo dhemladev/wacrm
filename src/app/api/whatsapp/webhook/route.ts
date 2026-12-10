@@ -22,6 +22,8 @@ import {
 } from '@/lib/whatsapp/webhook-signature'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
+import { classifyOptKeyword } from '@/lib/contacts/opt-out'
+import { handleInboundOptKeyword } from '@/lib/contacts/opt-out-inbound'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
@@ -824,6 +826,25 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
+  // STOP / START opt-out keywords. A whole-message match only, so
+  // "stop my order" is an ordinary message. The keyword is treated as
+  // consumed: no flow, content trigger or AI reply also answers it —
+  // the customer gets only the opt-out confirmation. Relationship
+  // triggers (new contact / first inbound) still fire below.
+  const optKeyword =
+    message.type === 'text' && !interactiveReplyId
+      ? classifyOptKeyword(contentText ?? message.text?.body ?? '')
+      : null
+  if (optKeyword) {
+    await handleInboundOptKeyword(supabaseAdmin(), {
+      keyword: optKeyword,
+      accountId,
+      userId: configOwnerUserId,
+      contactId: contactRecord.id,
+      conversationId: conversation.id,
+    })
+  }
+
   // ============================================================
   // Flow runner dispatch.
   //
@@ -843,26 +864,28 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = await dispatchInboundToFlows({
-    accountId,
-    userId: configOwnerUserId,
-    contactId: contactRecord.id,
-    conversationId: conversation.id,
-    message:
-      interactiveReplyId
-        ? {
-            kind: 'interactive_reply',
-            reply_id: interactiveReplyId,
-            reply_title: contentText ?? '',
-            meta_message_id: message.id,
-          }
-        : {
-            kind: 'text',
-            text: contentText ?? message.text?.body ?? '',
-            meta_message_id: message.id,
-          },
-    isFirstInboundMessage,
-  })
+  const flowResult = optKeyword
+    ? { consumed: false }
+    : await dispatchInboundToFlows({
+        accountId,
+        userId: configOwnerUserId,
+        contactId: contactRecord.id,
+        conversationId: conversation.id,
+        message:
+          interactiveReplyId
+            ? {
+                kind: 'interactive_reply',
+                reply_id: interactiveReplyId,
+                reply_title: contentText ?? '',
+                meta_message_id: message.id,
+              }
+            : {
+                kind: 'text',
+                text: contentText ?? message.text?.body ?? '',
+                meta_message_id: message.id,
+              },
+        isFirstInboundMessage,
+      })
   const flowConsumed = flowResult.consumed
 
   // Fire any automations that react to this webhook event. All dispatches
@@ -880,7 +903,7 @@ async function processMessage(
   // BEFORE the trigger dispatch so the message that parks a run can
   // never also resume it. Flows still win: only checked if no flow
   // consumed the message. Never throws.
-  const automationConsumed = flowConsumed
+  const automationConsumed = flowConsumed || optKeyword
     ? false
     : await resumeAwaitingReply({
         accountId,
@@ -891,7 +914,7 @@ async function processMessage(
           interactive_reply_id: interactiveReplyId ?? undefined,
         },
       })
-  const contentConsumed = flowConsumed || automationConsumed
+  const contentConsumed = optKeyword !== null || flowConsumed || automationConsumed
 
   const automationTriggers: (
     | 'new_contact_created'

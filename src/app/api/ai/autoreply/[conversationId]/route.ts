@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { dispatchConversationAssigned } from '@/lib/automations/engine'
 
 const t = getT('Api')
 
@@ -50,7 +51,7 @@ export async function POST(request: Request, { params }: Params) {
     // Confirm the conversation is in the caller's account before writing.
     const { data: conv, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, assigned_agent_id')
       .eq('id', conversationId)
       .eq('account_id', accountId)
       .maybeSingle()
@@ -97,6 +98,15 @@ export async function POST(request: Request, { params }: Params) {
         { error: t('ai.updateConversationFailed') },
         { status: 500 },
       )
+    }
+
+    // "Take over" that actually changed the owner fires conversation_assigned.
+    if (
+      paused &&
+      assignToMe &&
+      (conv as { assigned_agent_id?: string | null }).assigned_agent_id !== userId
+    ) {
+      await dispatchConversationAssigned({ accountId, conversationId, agentId: userId })
     }
 
     return NextResponse.json({ success: true, paused })

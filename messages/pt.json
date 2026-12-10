@@ -1263,8 +1263,10 @@
       "replyIdsHint": "sim, nao, mais_info",
       "replyIdsHelp": "IDs de botão/item de lista separados por vírgula, correspondência exata. Use os mesmos ids definidos em uma etapa Enviar botões / Enviar lista.",
       "schedule": "Agendamento",
-      "scheduleHint": "Expressão cron (ex.: 0 9 * * 1-5)",
-      "schedulePlaceholder": "Expressão cron ou HH:mm",
+      "scheduleHint": "Cron (minuto hora dia mês dia-da-semana), ex.: 0 9 * * 1-5 = 9:00 em dias úteis, ou um horário diário como 09:30. Executa quando o cron de automações está configurado.",
+      "scheduleAudienceLabel": "Executar para contatos com a tag (opcional)",
+      "scheduleAudienceHint": "Executa uma vez por contato com esta tag, até 500 por execução; contatos que cancelaram a inscrição são ignorados. Só é possível enviar a contatos que já falaram com você. Deixe vazio para executar uma vez sem contato (ex.: etapas de webhook).",
+      "schedulePlaceholder": "0 9 * * 1-5 ou 09:30",
       "active": "Ativa",
       "activeAria": "Ativa",
       "save": "Salvar",
@@ -2768,6 +2770,8 @@
       "keywordsEmpty": "as palavras-chave não podem ser vazias",
       "matchTypeInvalid": "o tipo de correspondência deve ser \"exact\", \"contains\" ou \"word\"",
       "scheduleRequired": "o agendamento é obrigatório",
+      "scheduleInvalid": "A programação deve ser uma expressão cron de 5 campos ou um horário como 09:30",
+      "scheduleTimezoneInvalid": "Fuso horário desconhecido",
       "replyIdRequired": "é necessário pelo menos um ID de resposta",
       "replyIdsEmpty": "os IDs de resposta não podem ser vazios"
     },
@@ -3040,5 +3044,10 @@
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
     }
+  },
+  "OptOut": {
+    "stopConfirmation": "Sua inscrição foi cancelada e você não receberá mais mensagens nossas. Responda START para se inscrever novamente.",
+    "startConfirmation": "Você foi inscrito novamente. Responda STOP a qualquer momento para cancelar a inscrição.",
+    "contactOptedOut": "O contato cancelou a inscrição (respondeu STOP)"
   }
 }

@@ -27,6 +27,8 @@ import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { DEFAULT_SCHEDULE_TIMEZONE, isScheduleDue } from './schedule'
+import { getOptedOutContactIds, isContactOptedOut } from '@/lib/contacts/opt-out'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -412,6 +414,198 @@ export async function requeueStalledExecutions(now: Date = new Date()): Promise<
     return 0
   }
   return (data ?? []).length
+}
+
+// ------------------------------------------------------------
+// Assignment: round-robin + conversation_assigned
+// ------------------------------------------------------------
+
+/** Roles that can own a conversation. Viewers are read-only. */
+const ASSIGNABLE_ROLES = ['owner', 'admin', 'agent'] as const
+
+/** Max nesting of assignment → conversation_assigned → assignment. */
+export const MAX_ASSIGN_CHAIN_DEPTH = 3
+
+function getAssignChainDepth(ctx: AutomationContext | undefined): number {
+  const raw = ctx?.vars?._assign_chain_depth
+  return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 0
+}
+
+/**
+ * Pick the member with the fewest open/pending conversations; ties go
+ * to the earliest id in sort order. Assigning one more to the winner
+ * makes the next pick move on, so equal teams rotate in turn while an
+ * agent who is already loaded is skipped until the others catch up.
+ */
+export function pickRoundRobinAgent(
+  candidates: ReadonlyArray<{ userId: string; load: number }>,
+): string | null {
+  let best: { userId: string; load: number } | null = null
+  for (const c of [...candidates].sort((a, b) => a.userId.localeCompare(b.userId))) {
+    if (!best || c.load < best.load) best = c
+  }
+  return best?.userId ?? null
+}
+
+async function resolveRoundRobinAgent(accountId: string): Promise<string | null> {
+  const db = supabaseAdmin()
+  const { data: members, error } = await db
+    .from('profiles')
+    .select('user_id')
+    .eq('account_id', accountId)
+    .in('account_role', [...ASSIGNABLE_ROLES])
+  if (error) {
+    console.error('[automations] round-robin member lookup failed:', error)
+    return null
+  }
+  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id)
+  if (ids.length === 0) return null
+  const candidates = await Promise.all(
+    ids.map(async (userId) => {
+      const { count } = await db
+        .from('conversations')
+        .select('id', { count: 'exact', head: true })
+        .eq('account_id', accountId)
+        .eq('assigned_agent_id', userId)
+        .in('status', ['open', 'pending'])
+      return { userId, load: count ?? 0 }
+    }),
+  )
+  return pickRoundRobinAgent(candidates)
+}
+
+/**
+ * Fire `conversation_assigned` after an assignment made outside the
+ * engine (inbox, AI handoff). Must never throw.
+ */
+export async function dispatchConversationAssigned(input: {
+  accountId: string
+  conversationId: string
+  agentId: string
+}): Promise<void> {
+  try {
+    const { data: conv } = await supabaseAdmin()
+      .from('conversations')
+      .select('contact_id')
+      .eq('id', input.conversationId)
+      .eq('account_id', input.accountId)
+      .maybeSingle()
+    if (!conv) return
+    await runAutomationsForTrigger({
+      accountId: input.accountId,
+      triggerType: 'conversation_assigned',
+      contactId: (conv as { contact_id: string | null }).contact_id,
+      context: { conversation_id: input.conversationId, agent_id: input.agentId },
+    })
+  } catch (err) {
+    console.error('[automations] conversation_assigned dispatch failed:', err)
+  }
+}
+
+// ------------------------------------------------------------
+// Scheduled (time_based) automations
+// ------------------------------------------------------------
+
+/** Contacts one scheduled run may fan out to. */
+export const MAX_SCHEDULED_CONTACTS = 500
+
+/**
+ * Run every active `time_based` automation whose schedule came due
+ * since its last run. Called from the automations cron. Each automation
+ * is claimed by bumping `last_executed_at` conditionally, so two
+ * overlapping cron calls can't both run it.
+ *
+ * With a `tag_id` in the trigger config the automation runs once per
+ * contact carrying that tag (opted-out contacts skipped, capped at
+ * {@link MAX_SCHEDULED_CONTACTS}); without one it runs once with no
+ * contact (useful for webhook-only automations).
+ *
+ * Returns how many automations ran. Never throws.
+ */
+export async function runScheduledAutomations(now: Date = new Date()): Promise<number> {
+  let ran = 0
+  try {
+    const db = supabaseAdmin()
+    const { data, error } = await db
+      .from('automations')
+      .select('*')
+      .eq('trigger_type', 'time_based')
+      .eq('is_active', true)
+    if (error) {
+      console.error('[automations] scheduled fetch failed:', error)
+      return 0
+    }
+
+    for (const automation of (data ?? []) as Automation[]) {
+      try {
+        const cfg = (automation.trigger_config ?? {}) as {
+          schedule?: string
+          timezone?: string
+          tag_id?: string
+        }
+        const last = automation.last_executed_at ?? null
+        const since = new Date(last ?? automation.updated_at ?? automation.created_at)
+        if (
+          !isScheduleDue(cfg.schedule, since, now, cfg.timezone || DEFAULT_SCHEDULE_TIMEZONE)
+        ) {
+          continue
+        }
+
+        const claim = db
+          .from('automations')
+          .update({ last_executed_at: now.toISOString() })
+          .eq('id', automation.id)
+        const { data: claimed } = await (last
+          ? claim.eq('last_executed_at', last)
+          : claim.is('last_executed_at', null)
+        )
+          .select('id')
+          .maybeSingle()
+        if (!claimed) continue
+
+        const base = { accountId: automation.account_id, triggerType: 'time_based' as const }
+        if (!cfg.tag_id) {
+          await executeAutomation(automation, { ...base, contactId: null, context: {} })
+          ran++
+          continue
+        }
+
+        // Tag audience. The tag must belong to this automation's account
+        // (service-role client bypasses RLS).
+        const { data: tag } = await db
+          .from('tags')
+          .select('id')
+          .eq('id', cfg.tag_id)
+          .eq('account_id', automation.account_id)
+          .maybeSingle()
+        if (!tag) continue
+        const { data: links } = await db
+          .from('contact_tags')
+          .select('contact_id')
+          .eq('tag_id', cfg.tag_id)
+          .limit(MAX_SCHEDULED_CONTACTS + 1)
+        let contactIds = ((links ?? []) as { contact_id: string }[]).map((l) => l.contact_id)
+        if (contactIds.length > MAX_SCHEDULED_CONTACTS) {
+          console.warn('[automations] scheduled audience truncated', {
+            automationId: automation.id,
+            max: MAX_SCHEDULED_CONTACTS,
+          })
+          contactIds = contactIds.slice(0, MAX_SCHEDULED_CONTACTS)
+        }
+        const optedOut = await getOptedOutContactIds(db, automation.account_id)
+        for (const contactId of contactIds) {
+          if (optedOut.has(contactId)) continue
+          await executeAutomation(automation, { ...base, contactId, context: {} })
+        }
+        ran++
+      } catch (err) {
+        console.error('[automations] scheduled run failed:', automation.id, err)
+      }
+    }
+  } catch (err) {
+    console.error('[automations] scheduled dispatch failed:', err)
+  }
+  return ran
 }
 
 // ------------------------------------------------------------
@@ -808,6 +1002,11 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       const cfg = step.step_config as SendTemplateStepConfig
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'send_template' }))
       if (!cfg.template_name) throw new Error(tErr('needsTemplateName'))
+      // Templates are business-initiated: never send one to a contact
+      // who replied STOP. Not an error — the run continues.
+      if (await isContactOptedOut(db, args.automation.account_id, args.contactId)) {
+        return 'skipped: contact opted out (replied STOP)'
+      }
       const conversationId = await resolveConversationId(args)
       // Meta templates use positional {{1}}, {{2}}, … placeholders, so
       // we MUST emit params in strict numeric order. Lexicographic sort
@@ -894,22 +1093,47 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'assign_conversation' }))
       let agentId = cfg.agent_id
       if (cfg.mode === 'round_robin') {
-        // Pick any member of the account. The existing implementation
-        // only ever returned the automation's author; preserving that
-        // shape until a real round-robin algorithm replaces it.
-        const { data: profiles } = await db
-          .from('profiles')
-          .select('user_id')
-          .eq('account_id', args.automation.account_id)
-          .limit(1)
-        agentId = profiles?.[0]?.user_id
+        agentId = (await resolveRoundRobinAgent(args.automation.account_id)) ?? undefined
       }
       if (!agentId) return 'no agent resolved'
+      const { data: before } = await db
+        .from('conversations')
+        .select('id, assigned_agent_id')
+        .eq('account_id', args.automation.account_id)
+        .eq('contact_id', args.contactId)
       await db
         .from('conversations')
         .update({ assigned_agent_id: agentId })
         .eq('account_id', args.automation.account_id)
         .eq('contact_id', args.contactId)
+
+      // Fire `conversation_assigned` for a real change only, preferring the
+      // conversation this run is about. Depth-capped so an automation that
+      // reacts to an assignment by re-assigning can't loop forever.
+      const changed = ((before ?? []) as { id: string; assigned_agent_id: string | null }[])
+        .filter((c) => c.assigned_agent_id !== agentId)
+      if (changed.length > 0) {
+        const depth = getAssignChainDepth(args.context)
+        if (depth < MAX_ASSIGN_CHAIN_DEPTH) {
+          const conversationId =
+            changed.find((c) => c.id === args.context.conversation_id)?.id ?? changed[0].id
+          await runAutomationsForTrigger({
+            accountId: args.automation.account_id,
+            triggerType: 'conversation_assigned',
+            contactId: args.contactId,
+            context: {
+              conversation_id: conversationId,
+              agent_id: agentId,
+              vars: { ...(args.context.vars ?? {}), _assign_chain_depth: depth + 1 },
+            },
+          })
+        } else {
+          console.warn('[automations] conversation_assigned chain depth limit reached', {
+            automationId: args.automation.id,
+            depth,
+          })
+        }
+      }
       return `assigned to ${agentId}`
     }
 

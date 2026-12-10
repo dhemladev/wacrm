@@ -69,6 +69,7 @@ import {
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { notifyConversationAssigned } from "@/lib/automations/notify-assigned";
 import {
   confirmedSendUpdate,
   isTempMessage,
@@ -963,6 +964,14 @@ export function MessageThread({
       if (rejected) {
         toast.error(t("assigneeNoLongerMember"));
         setProfilesVersion((v) => v + 1);
+      }
+
+      if (
+        !rejected &&
+        assignedAgentId &&
+        assignedAgentId !== (conversation.assigned_agent_id ?? null)
+      ) {
+        notifyConversationAssigned(conversation.id);
       }
 
       onAssignChange(conversation.id, assignedAgentId);

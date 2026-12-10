@@ -13,6 +13,7 @@ import {
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { dispatchConversationAssigned } from '@/lib/automations/engine'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -175,11 +176,19 @@ export async function dispatchInboundToAiReply(
       // Only set the assignee when a target is configured AND the thread
       // isn't already owned — never stomp an existing human assignment.
       if (config.handoffAgentId) {
-        await db
+        const { data: handedOff } = await db
           .from('conversations')
           .update({ assigned_agent_id: config.handoffAgentId })
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
+          .select('id')
+        if ((handedOff ?? []).length > 0) {
+          await dispatchConversationAssigned({
+            accountId,
+            conversationId,
+            agentId: config.handoffAgentId,
+          })
+        }
       }
       return
     }

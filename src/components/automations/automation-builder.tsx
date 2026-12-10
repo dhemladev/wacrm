@@ -85,6 +85,7 @@ import {
   editConditionConfig,
   listTimeZones,
 } from "@/lib/automations/time-of-day"
+import { DEFAULT_SCHEDULE_TIMEZONE } from "@/lib/automations/schedule"
 
 // ------------------------------------------------------------
 // Types (builder-local — mirror the flattened rows we POST)
@@ -892,21 +893,58 @@ function TriggerCard({
               </div>
             )}
             {type === "time_based" && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  {t("schedule")}
-                </label>
-                <Input
-                  placeholder={t("schedulePlaceholder")}
-                  value={(config.schedule as string) ?? ""}
-                  onChange={(e) =>
-                    onConfigChange({ ...config, schedule: e.target.value })
-                  }
-                  className="bg-muted text-foreground"
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {t("scheduleHint")}
-                </p>
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    {t("schedule")}
+                  </label>
+                  <Input
+                    placeholder={t("schedulePlaceholder")}
+                    value={(config.schedule as string) ?? ""}
+                    onChange={(e) =>
+                      onConfigChange({ ...config, schedule: e.target.value })
+                    }
+                    className="bg-muted text-foreground"
+                  />
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {t("scheduleHint")}
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    {t("config.timezoneLabel")}
+                  </label>
+                  <Select
+                    value={(config.timezone as string) || DEFAULT_SCHEDULE_TIMEZONE}
+                    onValueChange={(v) => v && onConfigChange({ ...config, timezone: v })}
+                  >
+                    <SelectTrigger className="w-full bg-muted text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {listTimeZones(
+                        (config.timezone as string) || DEFAULT_SCHEDULE_TIMEZONE,
+                      ).map((zone) => (
+                        <SelectItem key={zone} value={zone}>
+                          {zone}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    {t("scheduleAudienceLabel")}
+                  </label>
+                  <TagSelect
+                    value={(config.tag_id as string) ?? ""}
+                    onChange={(v) => onConfigChange({ ...config, tag_id: v || undefined })}
+                    t={t}
+                  />
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {t("scheduleAudienceHint")}
+                  </p>
+                </div>
               </div>
             )}
           </div>

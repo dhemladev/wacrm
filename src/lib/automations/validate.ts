@@ -2,6 +2,7 @@ import type { AutomationTriggerType } from '@/types'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { getT } from '@/lib/i18n/translate'
 import { isValidTimeZone } from './time-of-day'
+import { isValidSchedule } from './schedule'
 
 const t = getT('Validation.automations')
 
@@ -198,6 +199,11 @@ export function validateTriggerForActivation(
   } else if (triggerType === 'time_based') {
     if (!nonEmpty(cfg.schedule)) {
       issues.push({ path: 'trigger.schedule', message: t('scheduleRequired') })
+    } else if (!isValidSchedule(cfg.schedule as string)) {
+      issues.push({ path: 'trigger.schedule', message: t('scheduleInvalid') })
+    }
+    if (cfg.timezone != null && cfg.timezone !== '' && !isValidTimeZone(cfg.timezone)) {
+      issues.push({ path: 'trigger.timezone', message: t('scheduleTimezoneInvalid') })
     }
   } else if (triggerType === 'tag_added') {
     if (!nonEmpty(cfg.tag_id)) {

@@ -1263,8 +1263,10 @@
       "replyIdsHint": "yes, no, more_info",
       "replyIdsHelp": "Comma-separated button/list-row ids to match, exact. Use the same ids you set on a Send Buttons / Send List step.",
       "schedule": "Schedule",
-      "scheduleHint": "Cron expression (e.g. 0 9 * * 1-5)",
-      "schedulePlaceholder": "Cron expression or HH:mm",
+      "scheduleHint": "Cron (minute hour day month weekday), e.g. 0 9 * * 1-5 = 9:00 on weekdays, or a daily time like 09:30. Runs when the automations cron is configured.",
+      "scheduleAudienceLabel": "Run for contacts with tag (optional)",
+      "scheduleAudienceHint": "Runs once per contact with this tag, up to 500 per run; opted-out contacts are skipped. Only contacts who have messaged you before can be sent to. Leave empty to run once with no contact (e.g. webhook steps).",
+      "schedulePlaceholder": "0 9 * * 1-5 or 09:30",
       "active": "Active",
       "activeAria": "Active",
       "save": "Save",
@@ -2768,6 +2770,8 @@
       "keywordsEmpty": "keywords cannot be empty strings",
       "matchTypeInvalid": "match type must be \"exact\", \"contains\" or \"word\"",
       "scheduleRequired": "schedule is required",
+      "scheduleInvalid": "Schedule must be a 5-field cron expression or a time like 09:30",
+      "scheduleTimezoneInvalid": "Unknown timezone",
       "replyIdRequired": "at least one reply id is required",
       "replyIdsEmpty": "reply ids cannot be empty strings"
     },
@@ -3040,5 +3044,10 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "OptOut": {
+    "stopConfirmation": "You have been unsubscribed and will not receive further messages from us. Reply START to subscribe again.",
+    "startConfirmation": "You are subscribed again. Reply STOP at any time to unsubscribe.",
+    "contactOptedOut": "Contact has opted out (replied STOP)"
   }
 }

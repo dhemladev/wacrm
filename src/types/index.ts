@@ -529,9 +529,12 @@ export interface TagTriggerConfig {
 }
 
 export interface TimeBasedTriggerConfig {
-  /** Cron expression or simple HH:mm string; engine can accept either. */
+  /** 5-field cron expression or a daily "HH:mm" (see lib/automations/schedule). */
   schedule: string;
+  /** IANA zone the schedule is read in; defaults to Asia/Kolkata. */
   timezone?: string;
+  /** When set, run once per contact with this tag (opted-out skipped). */
+  tag_id?: string;
 }
 
 export interface InteractiveReplyTriggerConfig {

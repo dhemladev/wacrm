@@ -1263,8 +1263,10 @@
       "replyIdsHint": "si, no, mas_info",
       "replyIdsHelp": "IDs de botón/fila de lista separados por comas, coincidencia exacta. Usa los mismos ids que definiste en un paso Enviar botones / Enviar lista.",
       "schedule": "Programación",
-      "scheduleHint": "Expresión cron (p. ej. 0 9 * * 1-5)",
-      "schedulePlaceholder": "Expresión cron o HH:mm",
+      "scheduleHint": "Cron (minuto hora día mes día-semana), p. ej. 0 9 * * 1-5 = 9:00 entre semana, o una hora diaria como 09:30. Se ejecuta cuando el cron de automatizaciones está configurado.",
+      "scheduleAudienceLabel": "Ejecutar para contactos con etiqueta (opcional)",
+      "scheduleAudienceHint": "Se ejecuta una vez por contacto con esta etiqueta, hasta 500 por ejecución; se omiten los contactos dados de baja. Solo se puede enviar a contactos que ya te escribieron. Déjalo vacío para ejecutar una vez sin contacto (p. ej. pasos de webhook).",
+      "schedulePlaceholder": "0 9 * * 1-5 o 09:30",
       "active": "Activa",
       "activeAria": "Activa",
       "save": "Guardar",
@@ -2768,6 +2770,8 @@
       "keywordsEmpty": "las palabras clave no pueden estar vacías",
       "matchTypeInvalid": "el tipo de coincidencia debe ser \"exact\", \"contains\" o \"word\"",
       "scheduleRequired": "la programación es obligatoria",
+      "scheduleInvalid": "La programación debe ser una expresión cron de 5 campos o una hora como 09:30",
+      "scheduleTimezoneInvalid": "Zona horaria desconocida",
       "replyIdRequired": "se requiere al menos un ID de respuesta",
       "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos"
     },
@@ -3040,5 +3044,10 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "OptOut": {
+    "stopConfirmation": "Te has dado de baja y no recibirás más mensajes nuestros. Responde START para volver a suscribirte.",
+    "startConfirmation": "Te has vuelto a suscribir. Responde STOP en cualquier momento para darte de baja.",
+    "contactOptedOut": "El contacto se dio de baja (respondió STOP)"
   }
 }

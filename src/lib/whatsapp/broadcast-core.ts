@@ -28,6 +28,10 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import { getOptedOutPhones, isPhoneOptedOut } from '@/lib/contacts/opt-out';
+import { getT } from '@/lib/i18n/translate';
+
+const tOptOut = getT('OptOut');
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -269,7 +273,20 @@ export async function deliverBroadcast(
   db: SupabaseClient,
   plan: BroadcastPlan
 ): Promise<void> {
+  // Contacts who replied STOP are skipped. Fails closed: if the list
+  // can't be loaded this throws before anything is sent, and the
+  // broadcast stays in `sending` where it can be resumed.
+  const optedOutPhones = await getOptedOutPhones(db, plan.accountId);
+
   for (const recipient of plan.planned) {
+    if (isPhoneOptedOut(optedOutPhones, recipient.phone)) {
+      await db
+        .from('broadcast_recipients')
+        .update({ status: 'failed', error_message: tOptOut('contactOptedOut') })
+        .eq('id', recipient.recipientRowId);
+      continue;
+    }
+
     const variants = phoneVariants(recipient.phone);
     let sentMessageId: string | null = null;
     let lastError: string | null = null;

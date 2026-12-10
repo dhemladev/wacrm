@@ -182,6 +182,7 @@ import {
   STALLED_CLAIM_MS,
   claimPendingExecution,
   expireAwaitingReplies,
+  pickRoundRobinAgent,
   requeueStalledExecutions,
   resumeAwaitingReply,
   resumePendingExecution,
@@ -1287,5 +1288,36 @@ describe("wait_for_reply", () => {
         vi.useRealTimers();
       }
     });
+  });
+});
+
+describe("pickRoundRobinAgent", () => {
+  it("picks the member with the fewest open conversations", () => {
+    expect(
+      pickRoundRobinAgent([
+        { userId: "a", load: 4 },
+        { userId: "b", load: 1 },
+        { userId: "c", load: 2 },
+      ]),
+    ).toBe("b");
+  });
+
+  it("rotates through an evenly loaded team in a stable order", () => {
+    const team = [
+      { userId: "c", load: 0 },
+      { userId: "a", load: 0 },
+      { userId: "b", load: 0 },
+    ];
+    const picks: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const id = pickRoundRobinAgent(team)!;
+      picks.push(id);
+      team.find((m) => m.userId === id)!.load++;
+    }
+    expect(picks).toEqual(["a", "b", "c", "a", "b", "c"]);
+  });
+
+  it("returns null with no candidates", () => {
+    expect(pickRoundRobinAgent([])).toBeNull();
   });
 });

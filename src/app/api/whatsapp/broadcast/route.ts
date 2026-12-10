@@ -16,8 +16,10 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { getOptedOutPhones, isPhoneOptedOut } from '@/lib/contacts/opt-out'
 
 const t = getT('Api')
+const tOptOut = getT('OptOut')
 
 interface BroadcastResult {
   phone: string
@@ -163,6 +165,10 @@ export async function POST(request: Request) {
     }
     const templateRow = resolvedTemplate.row
 
+    // Contacts who replied STOP never receive broadcasts. Loaded once
+    // per batch; the set is small (only opted-out contacts).
+    const optedOutPhones = await getOptedOutPhones(supabase, accountId)
+
     const results: BroadcastResult[] = []
     let sentCount = 0
     let failedCount = 0
@@ -175,6 +181,16 @@ export async function POST(request: Request) {
           phone: recipient.phone,
           status: 'failed',
           error: t('broadcast.invalidPhoneFormat'),
+        })
+        failedCount++
+        continue
+      }
+
+      if (isPhoneOptedOut(optedOutPhones, sanitized)) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: tOptOut('contactOptedOut'),
         })
         failedCount++
         continue
