@@ -16,15 +16,27 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Send, Loader2, Users, Save } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Send, Loader2, Users, Save } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+
+/** Earliest schedule, so the cron (every ~5 min) has a tick to catch it. */
+const MIN_SCHEDULE_LEAD_MS = 5 * 60 * 1000;
+
+/** `datetime-local` min value for "now + lead", in the browser's timezone. */
+function localInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
 
 interface Step4Props {
   name: string;
   onNameChange: (name: string) => void;
   template: MessageTemplate;
   audience: AudienceConfig;
-  onSend: () => void;
+  /** Called with an ISO time to schedule, or nothing to send right away. */
+  onSend: (scheduledAt?: string) => void;
   onSaveDraft?: () => void;
   onBack: () => void;
   isProcessing: boolean;
@@ -47,6 +59,22 @@ export function Step4ScheduleSend({
   const [showConfirm, setShowConfirm] = useState(false);
   const [estimatedReach, setEstimatedReach] = useState<number>(0);
   const [loadingReach, setLoadingReach] = useState(true);
+  const [timing, setTiming] = useState<'now' | 'later'>('now');
+  // `datetime-local` value in the browser's timezone, e.g. 2026-12-11T09:30.
+  const [scheduleLocal, setScheduleLocal] = useState('');
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  const scheduledDate = scheduleLocal ? new Date(scheduleLocal) : null;
+  const scheduleValid =
+    scheduledDate !== null &&
+    !Number.isNaN(scheduledDate.getTime()) &&
+    scheduledDate.getTime() >= Date.now() + MIN_SCHEDULE_LEAD_MS;
+  const isLater = timing === 'later';
+  const canSubmit = name.trim() !== '' && !isProcessing && (!isLater || scheduleValid);
+  const scheduledLabel =
+    scheduleValid && scheduledDate
+      ? scheduledDate.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
 
   useEffect(() => {
     async function calculateReach() {
@@ -133,13 +161,78 @@ export function Step4ScheduleSend({
         </div>
       </div>
 
+      {/* When to send */}
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-foreground">{t('scheduleSend.timingLabel')}</p>
+        <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+          {(['now', 'later'] as const).map((option) => {
+            const selected = timing === option;
+            const Icon = option === 'now' ? Send : CalendarClock;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={isProcessing}
+                onClick={() => setTiming(option)}
+                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  selected
+                    ? 'border-primary/60 bg-primary/5 ring-2 ring-primary/30'
+                    : 'border-border bg-card/50 hover:bg-muted/40'
+                }`}
+              >
+                <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${selected ? 'text-primary' : 'text-muted-foreground'}`} />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">
+                    {option === 'now' ? t('scheduleSend.sendNowOption') : t('scheduleSend.scheduleOption')}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {option === 'now'
+                      ? t('scheduleSend.sendNowOptionDesc')
+                      : t('scheduleSend.scheduleOptionDesc')}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {isLater && (
+          <div>
+            <label
+              htmlFor="broadcast-schedule-at"
+              className="mb-1.5 block text-sm font-medium text-foreground"
+            >
+              {t('scheduleSend.scheduleAtLabel')}
+            </label>
+            <Input
+              id="broadcast-schedule-at"
+              type="datetime-local"
+              value={scheduleLocal}
+              min={localInputValue(new Date(Date.now() + MIN_SCHEDULE_LEAD_MS))}
+              onChange={(e) => setScheduleLocal(e.target.value)}
+              className="w-full border-border bg-muted text-foreground sm:w-72"
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {t('scheduleSend.scheduleTimezoneHint', { zone: browserZone })}
+            </p>
+            {scheduleLocal && !scheduleValid && (
+              <p className="mt-1 text-xs text-red-400">{t('scheduleSend.scheduleTooSoon')}</p>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Processing overlay */}
       {isProcessing && (
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <p className="text-sm font-medium text-foreground">{t('scheduleSend.sending')}</p>
+              <p className="text-sm font-medium text-foreground">
+                {isLater ? t('scheduleSend.preparing') : t('scheduleSend.sending')}
+              </p>
             </div>
             <span className="text-xs font-medium text-primary">{progress}%</span>
           </div>
@@ -180,25 +273,36 @@ export function Step4ScheduleSend({
           <DialogTrigger
             render={
               <Button
-                disabled={!name.trim() || isProcessing}
+                disabled={!canSubmit}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               />
             }
           >
-            <Send className="h-4 w-4" />
-            {t('scheduleSend.sendNow')}
+            {isLater ? <CalendarClock className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+            {isLater ? t('scheduleSend.scheduleButton') : t('scheduleSend.sendNow')}
           </DialogTrigger>
           <DialogContent className="border-border bg-popover sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-popover-foreground">{t('scheduleSend.confirmTitle')}</DialogTitle>
+              <DialogTitle className="text-popover-foreground">
+                {isLater ? t('scheduleSend.confirmScheduleTitle') : t('scheduleSend.confirmTitle')}
+              </DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                {t.rich('scheduleSend.confirmDesc', {
-                  count: estimatedReach,
-                  template: template.name,
-                  b: (chunks) => (
-                    <span className="font-medium text-popover-foreground">{chunks}</span>
-                  ),
-                })}
+                {isLater
+                  ? t.rich('scheduleSend.confirmScheduleDesc', {
+                      count: estimatedReach,
+                      template: template.name,
+                      date: scheduledLabel,
+                      b: (chunks) => (
+                        <span className="font-medium text-popover-foreground">{chunks}</span>
+                      ),
+                    })
+                  : t.rich('scheduleSend.confirmDesc', {
+                      count: estimatedReach,
+                      template: template.name,
+                      b: (chunks) => (
+                        <span className="font-medium text-popover-foreground">{chunks}</span>
+                      ),
+                    })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -212,12 +316,18 @@ export function Step4ScheduleSend({
               <Button
                 onClick={() => {
                   setShowConfirm(false);
-                  onSend();
+                  if (isLater) {
+                    // Re-check: the dialog may have stayed open past the time.
+                    if (!scheduleValid || !scheduledDate) return;
+                    onSend(scheduledDate.toISOString());
+                  } else {
+                    onSend();
+                  }
                 }}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Send className="h-4 w-4" />
-                {t('scheduleSend.sendNow')}
+                {isLater ? <CalendarClock className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+                {isLater ? t('scheduleSend.scheduleButton') : t('scheduleSend.sendNow')}
               </Button>
             </DialogFooter>
           </DialogContent>

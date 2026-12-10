@@ -991,7 +991,12 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "scheduledFor": "Scheduled for {date}",
+      "scheduledTitle": "Scheduled for {date}",
+      "scheduledHint": "{count, number} {count, plural, =1 {recipient} other {recipients}} will be sent automatically. Cancel deletes the broadcast.",
+      "scheduledSendNow": "Send now",
+      "scheduledCancel": "Cancel schedule"
     },
     "new": {
       "title": "New Broadcast",
@@ -1009,7 +1014,8 @@
       "toastDraftSaved": "Draft saved",
       "broadcastFailed": "Broadcast failed",
       "toastSendTakenOver": "Another delivery took over this broadcast, so this tab stopped sending. Open the broadcast to follow its progress.",
-      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes."
+      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes.",
+      "toastScheduled": "Broadcast scheduled for {date}"
     },
     "wizard": {
       "next": "Next",
@@ -1124,7 +1130,18 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "timingLabel": "When to send",
+        "sendNowOption": "Send now",
+        "sendNowOptionDesc": "Starts as soon as you confirm. Keep this tab open until it finishes.",
+        "scheduleOption": "Schedule for later",
+        "scheduleOptionDesc": "Sent automatically at the chosen time, even if you close this tab.",
+        "scheduleAtLabel": "Date and time",
+        "scheduleTimezoneHint": "In your timezone ({zone}). Sending starts within about 5–10 minutes of this time.",
+        "scheduleTooSoon": "Pick a time at least 5 minutes from now.",
+        "scheduleButton": "Schedule Broadcast",
+        "confirmScheduleTitle": "Schedule Broadcast",
+        "confirmScheduleDesc": "<b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} will receive the <b>{template}</b> template on <b>{date}</b>. The audience is fixed now: contacts added later are not included. Contacts who reply STOP before then are skipped."
       }
     },
     "sending": {

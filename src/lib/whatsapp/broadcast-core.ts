@@ -76,6 +76,8 @@ export interface BroadcastPlan {
   planned: PlannedRecipient[];
   /** Phones rejected up front (invalid E.164) — counted as failed. */
   rejected: number;
+  /** Media URL for an IMAGE/VIDEO/DOCUMENT header, applied to every send. */
+  headerMediaUrl?: string;
 }
 
 export interface CreatedBroadcastPlan extends BroadcastPlan {
@@ -302,6 +304,9 @@ export async function deliverBroadcast(
           language: plan.templateLanguage,
           template: plan.templateRow ?? undefined,
           params: recipient.params,
+          ...(plan.headerMediaUrl
+            ? { messageParams: { headerMediaUrl: plan.headerMediaUrl } }
+            : {}),
         });
         sentMessageId = result.messageId;
         lastError = null;

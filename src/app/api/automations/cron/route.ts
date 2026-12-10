@@ -9,6 +9,7 @@ import {
   runScheduledAutomations,
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
+import { runDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-scheduler'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -21,7 +22,14 @@ import type { AutomationContext } from '@/lib/automations/engine'
  * only; expensive SELECT ... FOR UPDATE is avoided in favor of a
  * two-step UPDATE-by-id.
  */
+// Scheduled broadcasts are sent from here, sequentially, in a time budget.
+export const maxDuration = 300
+
+/** Time left for scheduled broadcasts after the automation work. */
+const BROADCAST_BUDGET_MS = 200_000
+
 export async function GET(request: Request) {
+  const tickStartedAt = Date.now()
   const expected = process.env.AUTOMATION_CRON_SECRET
   if (!expected) {
     return NextResponse.json({ error: 'cron not configured' }, { status: 503 })
@@ -54,12 +62,9 @@ export async function GET(request: Request) {
     .limit(50)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!due || due.length === 0) {
-    return NextResponse.json({ processed: 0, expired, requeued, scheduled })
-  }
 
   let processed = 0
-  for (const row of due) {
+  for (const row of due ?? []) {
     if (!(await claimPendingExecution(row.id as string))) continue
 
     await resumePendingExecution({
@@ -80,5 +85,10 @@ export async function GET(request: Request) {
     processed++
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled })
+  // Scheduled broadcasts that are due, in whatever time this tick has left.
+  const broadcasts = await runDueScheduledBroadcasts({
+    budgetMs: Math.max(0, BROADCAST_BUDGET_MS - (Date.now() - tickStartedAt)),
+  })
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts })
 }

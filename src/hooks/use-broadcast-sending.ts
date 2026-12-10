@@ -21,6 +21,7 @@ import {
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
 import { BroadcastRecipient, Contact, MessageTemplate } from '@/types';
 import { getT } from '@/lib/i18n/translate';
+import { HEADER_MEDIA_URL_KEY } from '@/lib/whatsapp/broadcast-keys';
 
 export type {
   AudienceConfig,
@@ -52,6 +53,12 @@ interface BroadcastPayload {
    * falls back to the template's stored URL only when this is empty.
    */
   headerMediaUrl?: string;
+  /**
+   * ISO time to send at. When set, the broadcast and its recipients are
+   * saved as 'scheduled' and nothing is sent from this tab — the server
+   * cron sends it once due.
+   */
+  scheduledAt?: string;
 }
 
 export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
@@ -323,6 +330,21 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       // ── Step 2: Create broadcast row ──────────────────────────────
       setProgress(10);
+      // Media-header templates (image/video/document) require a media
+      // URL on every send. Collected in the personalize step and applied
+      // to all recipients; falls back to the template's stored URL on the
+      // server when omitted. Also stored on the row so a server-side send
+      // (scheduled, or a resume) uses the same media.
+      const headerType = payload.template.header_type;
+      const isMediaHeader =
+        headerType === 'image' ||
+        headerType === 'video' ||
+        headerType === 'document';
+      const headerMediaUrl = payload.headerMediaUrl?.trim();
+      const messageParams =
+        isMediaHeader && headerMediaUrl ? { headerMediaUrl } : undefined;
+      const isScheduled = Boolean(payload.scheduledAt);
+
       const { data: broadcast, error: broadcastError } = await supabase
         .from('broadcasts')
         .insert({
@@ -331,7 +353,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           name: payload.name,
           template_name: payload.template.name,
           template_language: payload.template.language ?? 'en_US',
-          template_variables: payload.variables,
+          template_variables: messageParams
+            ? { ...payload.variables, [HEADER_MEDIA_URL_KEY]: headerMediaUrl }
+            : payload.variables,
           audience_filter: {
             type: payload.audience.type,
             tagIds: payload.audience.tagIds,
@@ -339,7 +363,8 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             excludeTagIds: payload.audience.excludeTagIds,
             countryCode: payload.audience.countryCode,
           },
-          status: 'sending',
+          status: isScheduled ? 'scheduled' : 'sending',
+          scheduled_at: isScheduled ? payload.scheduledAt : null,
           total_recipients: contacts.length,
           sent_count: 0,
           delivered_count: 0,
@@ -416,6 +441,13 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
         }
       }
 
+      // Scheduled: recipients are saved with their params; the server
+      // cron sends them once `scheduled_at` passes. Nothing goes out now.
+      if (isScheduled) {
+        setProgress(100);
+        return { broadcastId: broadcast.id, interruption: null };
+      }
+
       // ── Step 4: Fetch recipients back (joined contact) ────────────
       setProgress(30);
       let recipients: BroadcastRecipient[];
@@ -435,19 +467,6 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       let failedCount = 0;
       const totalRecipients = recipients.length;
-
-      // Media-header templates (image/video/document) require a media
-      // URL on every send. Collected in the personalize step and applied
-      // to all recipients; falls back to the template's stored URL on the
-      // server when omitted.
-      const headerType = payload.template.header_type;
-      const isMediaHeader =
-        headerType === 'image' ||
-        headerType === 'video' ||
-        headerType === 'document';
-      const headerMediaUrl = payload.headerMediaUrl?.trim();
-      const messageParams =
-        isMediaHeader && headerMediaUrl ? { headerMediaUrl } : undefined;
 
       let heldLease: string | null = null;
       const keepDeliveryLease = async () => {

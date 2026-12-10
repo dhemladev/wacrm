@@ -35,6 +35,7 @@ import {
   Trash2,
   PlayCircle,
   RotateCcw,
+  CalendarClock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -145,6 +146,11 @@ function downloadBlob(filename: string, content: string) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/** Scheduled time in the viewer's locale and timezone. */
+function formatScheduled(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export default function BroadcastDetailPage() {
@@ -366,7 +372,9 @@ export default function BroadcastDetailPage() {
               <span>{t('template', { name: broadcast.template_name })}</span>
               <span>-</span>
               <span>
-                {t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString() })}
+                {broadcast.scheduled_at
+                  ? t('scheduledFor', { date: formatScheduled(broadcast.scheduled_at) })
+                  : t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString() })}
               </span>
             </div>
           </div>
@@ -416,9 +424,54 @@ export default function BroadcastDetailPage() {
         )}
       </div>
 
+      {/* Scheduled: sent by the server cron at scheduled_at. "Send now"
+          is the same server-side pass as Resume; "Cancel" deletes it. */}
+      {broadcast.status === 'scheduled' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <div className="flex items-start gap-3 text-sm">
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div>
+              <p className="font-medium text-foreground">
+                {t('scheduledTitle', {
+                  date: broadcast.scheduled_at ? formatScheduled(broadcast.scheduled_at) : '',
+                })}
+              </p>
+              <p className="mt-0.5 text-muted-foreground">
+                {t('scheduledHint', { count: pendingCount })}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => handleResume('pending')}
+              disabled={resumingScope !== null || pendingCount === 0}
+            >
+              {resumingScope === 'pending' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {t('scheduledSendNow')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDelete(true)}
+              disabled={resumingScope !== null}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              {t('scheduledCancel')}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Resume / retry (issue #472). Only rendered when there is
           actually something outstanding. */}
-      {!deliveryInFlight && (pendingCount > 0 || retryableCount > 0) && (
+      {broadcast.status !== 'scheduled' &&
+        !deliveryInFlight &&
+        (pendingCount > 0 || retryableCount > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <div className="text-sm">
             <p className="font-medium text-foreground">

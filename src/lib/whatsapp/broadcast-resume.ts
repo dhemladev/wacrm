@@ -24,6 +24,7 @@ import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+import { storedHeaderMediaUrl } from '@/lib/whatsapp/broadcast-keys';
 
 /** Which recipients a resume pass picks up. */
 export type ResumeScope = 'pending' | 'failed' | 'all';
@@ -140,11 +141,14 @@ export async function planBroadcastResume(
   db: SupabaseClient,
   accountId: string,
   broadcastId: string,
-  scope: ResumeScope
+  scope: ResumeScope,
+  /** Recipients per pass; the scheduler uses smaller passes. */
+  maxRecipients: number = RESUME_MAX_PER_REQUEST
 ): Promise<ResumePlan> {
+  const perPass = Math.max(1, Math.min(maxRecipients, RESUME_MAX_PER_REQUEST));
   const { data: broadcast, error: bcError } = await db
     .from('broadcasts')
-    .select('id, template_name, template_language')
+    .select('id, template_name, template_language, template_variables')
     .eq('id', broadcastId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -161,7 +165,7 @@ export async function planBroadcastResume(
 
   for (
     let page = 0;
-    page < RESUME_MAX_SCAN_PAGES && sendable.length < RESUME_MAX_PER_REQUEST;
+    page < RESUME_MAX_SCAN_PAGES && sendable.length < perPass;
     page++
   ) {
     const from = page * RESUME_MAX_PER_REQUEST;
@@ -211,7 +215,7 @@ export async function planBroadcastResume(
       .in('id', ids);
   }
 
-  const slice = sendable.slice(0, RESUME_MAX_PER_REQUEST);
+  const slice = sendable.slice(0, perPass);
   const unloaded = Math.max(0, (inScopeCount ?? scanned) - scanned);
   const remaining = sendable.length - slice.length + unloaded;
 
@@ -268,6 +272,7 @@ export async function planBroadcastResume(
         : [],
     })),
     rejected: 0,
+    headerMediaUrl: storedHeaderMediaUrl(broadcast.template_variables),
   };
 
   return { plan, remaining, unsendable: unsendable.length };
