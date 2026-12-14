@@ -6,6 +6,7 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import type { BillingCycle, BillingMode, EffectiveStatus, SubscriptionStatus } from './access';
 import type { NewClientInput, PlanInput, SubscriptionInput } from './admin-validation';
 import { clearSendGateCache } from './send-gate';
+import { clearFeatureCache } from './features';
 
 export interface PlanRow {
   code: string;
@@ -205,6 +206,7 @@ export async function updateClient(
     'Saving subscription',
   );
   clearSendGateCache();
+  clearFeatureCache();
 }
 
 /** Link that signs the user in and opens the set-password page. */

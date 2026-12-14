@@ -18,6 +18,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { accountHasFeature } from '@/lib/platform/features';
 import {
   BroadcastError,
   deliverBroadcast,
@@ -78,6 +79,9 @@ export async function runDueScheduledBroadcasts(
 
     for (const row of (data ?? []) as DueRow[]) {
       if (outOfTime()) break;
+      // Telesure plan: hold scheduled campaigns while the plan lacks
+      // scheduling (or the account isn't active); they send once fixed.
+      if (!(await accountHasFeature(row.account_id, 'scheduling'))) continue;
       // The same lock Resume uses: a cron tick and a manual "Send now"
       // (or two overlapping ticks) can never both send this campaign.
       if (!(await claimBroadcastDelivery(db, row.account_id, row.id))) continue;

@@ -43,6 +43,7 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { accountHasFeature } from "@/lib/platform/features";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -988,6 +989,11 @@ async function closeActiveRun(
 export async function dispatchInboundToFlows(
   input: DispatchInboundInput & { isFirstInboundMessage: boolean },
 ): Promise<DispatchInboundResult> {
+  // Telesure plan: no flows on plans without them (the message then
+  // falls through to automations / AI as if no flow matched).
+  if (!(await accountHasFeature(input.accountId, "flows"))) {
+    return { consumed: false, outcome: "no_match" };
+  }
   const db = supabaseAdmin();
   let ownedRunId: string | null = null;
   try {

@@ -35,6 +35,7 @@ import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
 import { forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { accountHasFeature } from '@/lib/platform/features';
 
 export interface ApiKeyContext {
   /** Discriminant — lets shared logic tell key auth from cookie auth. */
@@ -101,6 +102,12 @@ export async function requireApiKey(
 
   if (scope && !hasScope(row.scopes, scope)) {
     throw forbidden(`This API key is missing the '${scope}' scope`);
+  }
+
+  // Telesure plan: the public API is a plan feature (and needs an
+  // active account).
+  if (!(await accountHasFeature(row.account_id, 'api'))) {
+    throw forbidden('API access is not included in your plan, or your account is not active. Contact Telesure.');
   }
 
   touchLastUsed(row.id);

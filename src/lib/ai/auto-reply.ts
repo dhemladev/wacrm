@@ -14,6 +14,7 @@ import {
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { dispatchConversationAssigned } from '@/lib/automations/engine'
+import { accountHasFeature } from '@/lib/platform/features'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -64,6 +65,8 @@ export async function dispatchInboundToAiReply(
 
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
+    // Telesure plan: no AI replies on plans without the AI agent.
+    if (!(await accountHasFeature(accountId, 'ai'))) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level

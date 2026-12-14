@@ -29,6 +29,7 @@ import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
 import { DEFAULT_SCHEDULE_TIMEZONE, isScheduleDue } from './schedule'
 import { getOptedOutContactIds, isContactOptedOut } from '@/lib/contacts/opt-out'
+import { accountHasFeature } from '@/lib/platform/features'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -74,6 +75,8 @@ export interface DispatchInput {
  */
 export async function runAutomationsForTrigger(input: DispatchInput): Promise<void> {
   try {
+    // Telesure plan: automations don't run on plans without them.
+    if (!(await accountHasFeature(input.accountId, 'automations'))) return
     const db = supabaseAdmin()
 
     // Tenant isolation. `contactId` can be caller-supplied (the manual
@@ -543,6 +546,7 @@ export async function runScheduledAutomations(now: Date = new Date()): Promise<n
           timezone?: string
           tag_id?: string
         }
+        if (!(await accountHasFeature(automation.account_id, 'automations'))) continue
         const last = automation.last_executed_at ?? null
         const since = new Date(last ?? automation.updated_at ?? automation.created_at)
         if (

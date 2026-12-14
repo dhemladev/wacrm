@@ -13,6 +13,7 @@ import {
   Crown,
   GitBranch,
   LayoutDashboard,
+  Lock,
   LogOut,
   MessageSquare,
   ShieldCheck,
@@ -115,6 +116,8 @@ interface SidebarProps {
 import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/brand-mark";
 import { useAccountAccess } from "@/components/layout/platform-access-gate";
+import { featureForPath } from "@/components/layout/plan-feature-gate";
+import { hasFeature } from "@/lib/platform/access";
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
@@ -239,6 +242,13 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                   >
                     <item.icon className="h-4 w-4" />
                     <span className="flex-1">{t(item.labelKey as string)}</span>
+                    {(() => {
+                      // Telesure plan: lock sections the plan doesn't include.
+                      const gated = featureForPath(item.href);
+                      return gated && platformAccess && !hasFeature(platformAccess, gated.feature) ? (
+                        <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Not in your plan" />
+                      ) : null;
+                    })()}
                     {item.beta && (
                       <span
                         aria-label={t("beta")}

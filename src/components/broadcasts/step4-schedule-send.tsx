@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import { ArrowLeft, CalendarClock, Send, Loader2, Users, Save } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useAccountAccess } from '@/components/layout/platform-access-gate';
+import { hasFeature } from '@/lib/platform/access';
 
 /** Earliest schedule, so the cron (every ~5 min) has a tick to catch it. */
 const MIN_SCHEDULE_LEAD_MS = 5 * 60 * 1000;
@@ -60,6 +62,10 @@ export function Step4ScheduleSend({
   const [estimatedReach, setEstimatedReach] = useState<number>(0);
   const [loadingReach, setLoadingReach] = useState(true);
   const [timing, setTiming] = useState<'now' | 'later'>('now');
+  const platformAccess = useAccountAccess();
+  // Unknown access (still loading / lookup failed) → don't lock; the
+  // database refuses a scheduled insert the plan doesn't allow anyway.
+  const schedulingAllowed = !platformAccess || hasFeature(platformAccess, 'scheduling');
   // `datetime-local` value in the browser's timezone, e.g. 2026-12-11T09:30.
   const [scheduleLocal, setScheduleLocal] = useState('');
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -168,15 +174,17 @@ export function Step4ScheduleSend({
           {(['now', 'later'] as const).map((option) => {
             const selected = timing === option;
             const Icon = option === 'now' ? Send : CalendarClock;
+            // Telesure plan: scheduling is a plan feature.
+            const locked = option === 'later' && !schedulingAllowed;
             return (
               <button
                 key={option}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                disabled={isProcessing}
+                disabled={isProcessing || locked}
                 onClick={() => setTiming(option)}
-                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   selected
                     ? 'border-primary/60 bg-primary/5 ring-2 ring-primary/30'
                     : 'border-border bg-card/50 hover:bg-muted/40'
@@ -190,7 +198,9 @@ export function Step4ScheduleSend({
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {option === 'now'
                       ? t('scheduleSend.sendNowOptionDesc')
-                      : t('scheduleSend.scheduleOptionDesc')}
+                      : locked
+                        ? 'Not included in your plan. Contact Telesure to upgrade.'
+                        : t('scheduleSend.scheduleOptionDesc')}
                   </span>
                 </span>
               </button>
