@@ -163,19 +163,31 @@ function LoginPageInner() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {t('noAccount')}{" "}
-            <Link
-              href={
-                inviteToken
-                  ? `/signup?invite=${encodeURIComponent(inviteToken)}`
-                  : "/signup"
-              }
-              className="text-primary hover:text-primary/80"
-            >
-              {t('createAccount')}
-            </Link>
-          </p>
+          {/* Telesure WACRM is invite-only: client accounts are created by
+              Telesure. Self sign-up stays reachable for team invites. */}
+          {inviteToken ? (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              {t('noAccount')}{" "}
+              <Link
+                href={`/signup?invite=${encodeURIComponent(inviteToken)}`}
+                className="text-primary hover:text-primary/80"
+              >
+                {t('createAccount')}
+              </Link>
+            </p>
+          ) : (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              New to Telesure WACRM?{" "}
+              <a
+                href="https://telesure.in"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:text-primary/80"
+              >
+                Contact Telesure
+              </a>
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

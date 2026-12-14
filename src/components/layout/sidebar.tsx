@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  ShieldCheck,
   Radio,
   Settings,
   Shield,
@@ -113,11 +114,13 @@ interface SidebarProps {
 
 import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/brand-mark";
+import { useAccountAccess } from "@/components/layout/platform-access-gate";
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const platformAccess = useAccountAccess();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -289,6 +292,18 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </li>
               );
             })}
+            {/* Telesure staff only: the platform admin panel. */}
+            {platformAccess?.is_platform_admin && (
+              <li>
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:py-2"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  Telesure admin
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 

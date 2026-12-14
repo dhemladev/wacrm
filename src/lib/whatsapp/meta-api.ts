@@ -385,6 +385,12 @@ async function postToMessagesEndpoint(
   accessToken: string,
   body: Record<string, unknown>,
 ): Promise<Response> {
+  // Telesure platform gate: pending / suspended / expired accounts can't
+  // send. Imported lazily so the browser bundle (a client component
+  // imports constants from this file) never pulls in server code.
+  const { assertSendingAllowed } = await import('@/lib/platform/send-gate')
+  await assertSendingAllowed(phoneNumberId)
+
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
   const response = await fetch(url, {
     method: 'POST',

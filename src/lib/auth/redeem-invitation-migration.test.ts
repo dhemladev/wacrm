@@ -14,6 +14,10 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // Telesure fork (migration 900): every account gets a subscription row
+  // at creation, so it can't signal "this account holds data". It
+  // cascades away with an empty account a joining user leaves behind.
+  "account_subscriptions",
 ]);
 
 function accountScopedTables(): Set<string> {
