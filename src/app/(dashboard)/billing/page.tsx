@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { STATUS_LABELS } from '@/lib/platform/access';
 import { formatInrPaise } from '@/lib/platform/money';
+import { RechargeCard, RenewCard } from '@/components/billing/payment-actions';
 
 interface WalletState {
   billing_mode: 'wallet' | 'byo_meta';
@@ -24,6 +25,16 @@ interface Txn {
   amount_paise: number;
   balance_after: number;
   description: string | null;
+  created_at: string;
+}
+
+interface Payment {
+  id: string;
+  purpose: string;
+  provider: string;
+  billing_cycle: string | null;
+  total_paise: number;
+  paid_at: string | null;
   created_at: string;
 }
 
@@ -51,6 +62,7 @@ export default function BillingPage() {
   const [wallet, setWallet] = useState<WalletState | null>(null);
   const [usage, setUsage] = useState<UsageRow[]>([]);
   const [txns, setTxns] = useState<Txn[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,13 +76,20 @@ export default function BillingPage() {
         .select('id, kind, amount_paise, balance_after, description, created_at')
         .order('created_at', { ascending: false })
         .limit(50),
-    ]).then(([w, u, t]) => {
+      supabase
+        .from('payment_orders')
+        .select('id, purpose, provider, billing_cycle, total_paise, paid_at, created_at')
+        .eq('status', 'paid')
+        .order('created_at', { ascending: false })
+        .limit(24),
+    ]).then(([w, u, t, p]) => {
       if (w.error || u.error || t.error) {
         setError('Could not load billing details. Please refresh.');
       } else {
         setWallet(w.data as WalletState);
         setUsage((u.data ?? []) as UsageRow[]);
         setTxns((t.data ?? []) as Txn[]);
+        setPayments((p.data ?? []) as Payment[]);
       }
       setLoading(false);
     });
@@ -127,14 +146,63 @@ export default function BillingPage() {
             {wallet.credit_limit_paise > 0 && (
               <p className="mt-1 text-sm text-muted-foreground">Credit limit {formatInrPaise(wallet.credit_limit_paise)}</p>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              {wallet.can_send_templates
-                ? 'To add funds, contact Telesure. Online recharge is coming soon.'
-                : 'Template messages and broadcasts are paused. Replies to customers still work. Contact Telesure to recharge.'}
-            </p>
+            {!wallet.can_send_templates && (
+              <p className="mt-2 text-xs text-red-300">
+                Template messages and broadcasts are paused. Replies to customers still work.
+              </p>
+            )}
           </div>
         )}
       </div>
+
+      {isWallet && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Recharge wallet</h2>
+          <RechargeCard onPaid={() => window.location.reload()} />
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="mb-1 text-sm font-semibold text-foreground">Renew or change plan</h2>
+        <p className="mb-4 text-xs text-muted-foreground">
+          {access?.status === 'past_due' || access?.status === 'expired'
+            ? 'Your plan has ended. Renew to keep using the panel.'
+            : 'Pay for your next period in advance, or switch plans.'}
+        </p>
+        <RenewCard currentCycle={access?.billing_cycle ?? 'monthly'} onPaid={() => window.location.reload()} />
+      </div>
+
+      {payments.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Payments</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="pb-2 font-normal">Date</th>
+                <th className="pb-2 font-normal">For</th>
+                <th className="pb-2 font-normal">Method</th>
+                <th className="pb-2 text-right font-normal">Amount (incl. GST)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((p) => (
+                <tr key={p.id} className="border-t border-border">
+                  <td className="py-2 text-muted-foreground">
+                    {new Date(p.paid_at ?? p.created_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                  </td>
+                  <td className="py-2">
+                    {p.purpose === 'wallet_topup'
+                      ? 'Wallet recharge'
+                      : `Plan renewal (${p.billing_cycle === 'yearly' ? '1 year' : '1 month'})`}
+                  </td>
+                  <td className="py-2 text-muted-foreground">{p.provider === 'razorpay' ? 'Online' : 'Offline'}</td>
+                  <td className="py-2 text-right">{formatInrPaise(Number(p.total_paise))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="mb-3 flex items-baseline justify-between">

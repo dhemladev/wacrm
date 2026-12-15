@@ -57,14 +57,19 @@ export class AdminDataError extends Error {
   }
 }
 
-function effectiveStatus(sub: SubscriptionRow | null): EffectiveStatus {
+/** Mirrors account_access() in migration 903: 3-day grace for paid plans. */
+export const GRACE_MS = 3 * 24 * 3600 * 1000;
+
+export function effectiveStatus(
+  sub: Pick<SubscriptionRow, 'status' | 'period_end'> | null,
+  now: number = Date.now(),
+): EffectiveStatus {
   if (!sub) return 'pending';
-  if (
-    (sub.status === 'active' || sub.status === 'trialing') &&
-    sub.period_end &&
-    new Date(sub.period_end).getTime() < Date.now()
-  ) {
-    return 'expired';
+  const end = sub.period_end ? new Date(sub.period_end).getTime() : null;
+  if (end === null || end >= now) return sub.status;
+  if (sub.status === 'trialing') return 'expired';
+  if (sub.status === 'active' || sub.status === 'past_due') {
+    return end + GRACE_MS > now ? 'past_due' : 'expired';
   }
   return sub.status;
 }
@@ -373,4 +378,61 @@ export async function adjustClientWallet(
     'Updating wallet',
   );
   clearSendGateCache();
+}
+
+// ------------------------------------------------------------
+// Payments and offline renewals
+// ------------------------------------------------------------
+
+export interface PaymentRow {
+  id: string;
+  purpose: string;
+  provider: string;
+  status: string;
+  base_paise: number;
+  gst_paise: number;
+  total_paise: number;
+  plan_code: string | null;
+  billing_cycle: string | null;
+  reference: string | null;
+  razorpay_payment_id: string | null;
+  period_end: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export async function listClientPayments(accountId: string): Promise<PaymentRow[]> {
+  const res = await supabaseAdmin()
+    .from('payment_orders')
+    .select(
+      'id, purpose, provider, status, base_paise, gst_paise, total_paise, plan_code, billing_cycle, reference, razorpay_payment_id, period_end, paid_at, created_at',
+    )
+    .eq('account_id', accountId)
+    .eq('status', 'paid')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  return must(res, 'Loading payments') as PaymentRow[];
+}
+
+export async function recordOfflineRenewal(
+  accountId: string,
+  input: { plan_code: string; cycle: 'monthly' | 'yearly'; base_paise: number; gst_paise: number; reference: string },
+  actorUserId: string,
+): Promise<{ period_end: string | null }> {
+  const db = supabaseAdmin();
+  const { data: plan } = await db.from('plans').select('code').eq('code', input.plan_code).maybeSingle();
+  if (!plan) throw new AdminDataError('Unknown plan');
+  const res = await db.rpc('record_offline_renewal', {
+    p_account_id: accountId,
+    p_plan_code: input.plan_code,
+    p_cycle: input.cycle,
+    p_base_paise: input.base_paise,
+    p_gst_paise: input.gst_paise,
+    p_reference: input.reference,
+    p_actor: actorUserId,
+  });
+  const row = must(res, 'Recording renewal') as { period_end: string | null };
+  clearSendGateCache();
+  clearFeatureCache();
+  return { period_end: row?.period_end ?? null };
 }

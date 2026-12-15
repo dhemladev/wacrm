@@ -10,6 +10,7 @@ import { AccountAccessAlert } from "@/components/layout/account-access-alert";
 import { PlatformAccessGate } from "@/components/layout/platform-access-gate";
 import { PlanFeatureGate } from "@/components/layout/plan-feature-gate";
 import { WalletBanner } from "@/components/layout/wallet-banner";
+import { RenewalBanner } from "@/components/layout/renewal-banner";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
 
@@ -63,6 +64,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
+          <RenewalBanner />
           <WalletBanner />
           <PlanFeatureGate>{children}</PlanFeatureGate>
         </main>

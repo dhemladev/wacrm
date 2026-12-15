@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { BrandMark } from '@/components/brand-mark';
@@ -30,7 +31,7 @@ const NOTICE: Record<string, { title: string; body: string }> = {
   },
   expired: {
     title: 'Your plan has expired',
-    body: 'Your subscription period has ended. Renew with Telesure to continue using the panel and sending messages.',
+    body: 'Your subscription period has ended. Renew to continue using the panel and sending messages.',
   },
 };
 
@@ -42,6 +43,7 @@ const NOTICE: Record<string, { title: string; body: string }> = {
  */
 export function PlatformAccessGate({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useAuth();
+  const pathname = usePathname();
   const [access, setAccess] = useState<AccountAccess | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -76,7 +78,9 @@ export function PlatformAccessGate({ children }: { children: React.ReactNode }) 
       </div>
     );
   }
-  if (canUseAccount(access.status)) {
+  // An expired plan can still open Billing to renew itself.
+  const renewing = access.status === 'expired' && (pathname === '/billing' || pathname.startsWith('/billing/'));
+  if (canUseAccount(access.status) || renewing) {
     return <AccessContext.Provider value={access}>{children}</AccessContext.Provider>;
   }
 
@@ -96,6 +100,11 @@ export function PlatformAccessGate({ children }: { children: React.ReactNode }) 
           </a>
         </p>
         <div className="flex flex-wrap justify-center gap-2">
+          {access.status === 'expired' && (
+            <Link href="/billing" className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+              Renew now
+            </Link>
+          )}
           {access.is_platform_admin && (
             <Link href="/admin" className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
               Open admin panel

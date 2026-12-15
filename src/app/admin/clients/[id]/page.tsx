@@ -2,7 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClientEditor } from '@/components/admin/client-editor';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { getClient, getClientWallet, listClientMembers, listPlans } from '@/lib/platform/admin-data';
+import {
+  getClient,
+  getClientWallet,
+  listClientMembers,
+  listClientPayments,
+  listPlans,
+} from '@/lib/platform/admin-data';
+import { PaymentsPanel } from '@/components/admin/payments-panel';
 import { WalletPanel } from '@/components/admin/wallet-panel';
 
 type Params = { params: Promise<{ id: string }> };
@@ -11,7 +18,11 @@ export default async function AdminClientPage({ params }: Params) {
   const { id } = await params;
   const [client, plans] = await Promise.all([getClient(id), listPlans()]);
   if (!client) notFound();
-  const [members, wallet] = await Promise.all([listClientMembers(id), getClientWallet(id)]);
+  const [members, wallet, payments] = await Promise.all([
+    listClientMembers(id),
+    getClientWallet(id),
+    listClientPayments(id),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -34,6 +45,21 @@ export default async function AdminClientPage({ params }: Params) {
         name={client.name}
         subscription={client.subscription}
         plans={plans.map((p) => ({ code: p.code, name: p.name, is_active: p.is_active }))}
+      />
+
+      <PaymentsPanel
+        accountId={client.account_id}
+        plans={plans
+          .filter((p) => p.is_active || p.code === client.subscription?.plan_code)
+          .map((p) => ({
+            code: p.code,
+            name: p.name,
+            price_monthly_paise: p.price_monthly_paise,
+            price_yearly_paise: p.price_yearly_paise,
+          }))}
+        currentPlan={client.subscription?.plan_code ?? null}
+        currentCycle={client.subscription?.billing_cycle ?? 'monthly'}
+        payments={payments}
       />
 
       <WalletPanel

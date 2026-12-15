@@ -34,6 +34,8 @@ export interface AccountAccess {
   billing_mode: BillingMode;
   billing_cycle: BillingCycle;
   period_end: string | null;
+  /** period_end + 3 days: until then an ended active plan reads past_due. */
+  grace_until?: string | null;
   features: Record<string, unknown>;
   limits: Record<string, unknown>;
   is_platform_admin?: boolean;

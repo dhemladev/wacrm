@@ -195,3 +195,28 @@ export function parseWalletAdjustInput(body: unknown): Result<WalletAdjustInput>
   if (note.length < 3 || note.length > 200) return { ok: false, error: 'Add a short note (3–200 characters)' };
   return { ok: true, value: { amount_paise: negative ? -paise : paise, kind, note } };
 }
+
+export interface OfflineRenewalInput {
+  plan_code: string;
+  cycle: 'monthly' | 'yearly';
+  base_paise: number;
+  gst_paise: number;
+  reference: string;
+}
+
+/** Offline renewal: amount is the ex-GST price received; GST 18% is added unless gst=false. */
+export function parseOfflineRenewalInput(body: unknown): Result<OfflineRenewalInput> {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Invalid request' };
+  const b = body as Record<string, unknown>;
+  const plan = str(b.plan_code);
+  if (!PLAN_CODE_RE.test(plan)) return { ok: false, error: 'Choose a plan' };
+  if (b.cycle !== 'monthly' && b.cycle !== 'yearly') return { ok: false, error: 'Choose monthly or yearly' };
+  const base = rupeesToPaise(b.amount);
+  if (base === null || base <= 0) return { ok: false, error: 'Enter the amount received (excl. GST)' };
+  const reference = str(b.reference);
+  if (reference.length < 3 || reference.length > 120) {
+    return { ok: false, error: 'Add a payment reference (UTR, cheque no.)' };
+  }
+  const gst = b.gst === false ? 0 : Math.round(base * 0.18);
+  return { ok: true, value: { plan_code: plan, cycle: b.cycle, base_paise: base, gst_paise: gst, reference } };
+}
