@@ -169,3 +169,29 @@ export function parseEmail(v: unknown): Result<string> {
   const email = str(v).toLowerCase();
   return EMAIL_RE.test(email) ? { ok: true, value: email } : { ok: false, error: 'A valid email is required' };
 }
+
+export interface WalletAdjustInput {
+  amount_paise: number;
+  kind: 'topup' | 'adjustment';
+  note: string;
+}
+
+/**
+ * Admin wallet change. Top-ups must be positive; adjustments may be
+ * negative (e.g. "-150" to correct a mistake). Note is required.
+ */
+export function parseWalletAdjustInput(body: unknown): Result<WalletAdjustInput> {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Invalid request' };
+  const b = body as Record<string, unknown>;
+  const kind = b.kind === 'topup' || b.kind === 'adjustment' ? b.kind : null;
+  if (!kind) return { ok: false, error: 'Choose top-up or adjustment' };
+  const raw = typeof b.amount === 'number' ? String(b.amount) : str(b.amount);
+  const negative = raw.startsWith('-');
+  const paise = rupeesToPaise(negative ? raw.slice(1) : raw);
+  if (paise === null || paise === 0) return { ok: false, error: 'Enter a non-zero amount' };
+  if (paise > 100_000_000) return { ok: false, error: 'Amount is too large' };
+  if (kind === 'topup' && negative) return { ok: false, error: 'A top-up must be positive' };
+  const note = str(b.note);
+  if (note.length < 3 || note.length > 200) return { ok: false, error: 'Add a short note (3–200 characters)' };
+  return { ok: true, value: { amount_paise: negative ? -paise : paise, kind, note } };
+}

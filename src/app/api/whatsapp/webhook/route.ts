@@ -23,6 +23,12 @@ import {
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { classifyOptKeyword } from '@/lib/contacts/opt-out'
+import {
+  isChargeableStatus,
+  normaliseMetaPricing,
+  regionForRecipient,
+  type MetaPricing,
+} from '@/lib/platform/pricing'
 import { handleInboundOptKeyword } from '@/lib/contacts/opt-out-inbound'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
@@ -156,6 +162,8 @@ interface WhatsAppWebhookEntry {
          * explanation. See #535.
          */
         errors?: MetaError[]
+        /** Meta per-message pricing (sent / delivered / read). */
+        pricing?: MetaPricing
       }>
     }
     field: string
@@ -439,9 +447,32 @@ async function handleStatusUpdate(
     timestamp: string
     recipient_id: string
     errors?: MetaError[]
+    pricing?: MetaPricing
   },
   accountId: string | null
 ) {
+  // Telesure billing: record the delivered message's charge once (wallet
+  // clients are debited at their plan's rate; usage is recorded for all).
+  // Idempotent per wamid in the database. Never blocks status handling.
+  if (accountId && isChargeableStatus(status.status)) {
+    const charge = normaliseMetaPricing(status.pricing)
+    if (charge) {
+      try {
+        const { error: chargeErr } = await supabaseAdmin().rpc('record_message_charge', {
+          p_account_id: accountId,
+          p_wamid: status.id,
+          p_category: charge.category,
+          p_region: regionForRecipient(status.recipient_id),
+          p_billable: charge.billable,
+          p_pricing_type: charge.pricingType,
+        })
+        if (chargeErr) console.error('[billing] record_message_charge failed:', status.id, chargeErr.message)
+      } catch (err) {
+        console.error('[billing] record_message_charge threw:', status.id, err)
+      }
+    }
+  }
+
   // Meta's reason for a failed send (#535). Only read on `failed`; a
   // later non-failed status for the same wamid leaves the error
   // columns alone rather than clearing them, so the reason survives.

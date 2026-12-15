@@ -301,3 +301,76 @@ export async function removeStaff(userId: string, actingUserId: string): Promise
   if (userId === actingUserId) throw new AdminDataError('You cannot remove yourself');
   must(await supabaseAdmin().from('platform_admins').delete().eq('user_id', userId), 'Removing staff');
 }
+
+// ------------------------------------------------------------
+// Wallet
+// ------------------------------------------------------------
+
+export interface WalletTxnRow {
+  id: string;
+  kind: string;
+  amount_paise: number;
+  balance_after: number;
+  description: string | null;
+  created_at: string;
+}
+
+export async function getClientWallet(
+  accountId: string,
+): Promise<{ balance_paise: number; transactions: WalletTxnRow[]; month_spend_paise: number }> {
+  const db = supabaseAdmin();
+  const monthStart = new Date(Date.now() + 5.5 * 3600_000);
+  const from = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth(), 1) - 5.5 * 3600_000);
+  const [wallet, txns, charges] = await Promise.all([
+    db.from('account_wallets').select('balance_paise').eq('account_id', accountId).maybeSingle(),
+    db
+      .from('wallet_transactions')
+      .select('id, kind, amount_paise, balance_after, description, created_at')
+      .eq('account_id', accountId)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    db
+      .from('wallet_transactions')
+      .select('amount_paise')
+      .eq('account_id', accountId)
+      .eq('kind', 'message_charge')
+      .gte('created_at', from.toISOString()),
+  ]);
+  const balance = Number((must(wallet, 'Loading wallet') as { balance_paise: number } | null)?.balance_paise ?? 0);
+  const spend = (must(charges, 'Loading spend') as { amount_paise: number }[]).reduce(
+    (s, r) => s - Number(r.amount_paise),
+    0,
+  );
+  return {
+    balance_paise: balance,
+    transactions: (must(txns, 'Loading wallet history') as WalletTxnRow[]).map((t) => ({
+      ...t,
+      amount_paise: Number(t.amount_paise),
+      balance_after: Number(t.balance_after),
+    })),
+    month_spend_paise: spend,
+  };
+}
+
+/** Manual credit (top-up) or signed adjustment by Telesure staff. */
+export async function adjustClientWallet(
+  accountId: string,
+  input: { amount_paise: number; kind: 'topup' | 'adjustment'; note: string },
+  actorUserId: string,
+): Promise<void> {
+  const db = supabaseAdmin();
+  const { data: acct } = await db.from('accounts').select('id').eq('id', accountId).maybeSingle();
+  if (!acct) throw new AdminDataError('Client not found', 404);
+  must(
+    await db.rpc('wallet_apply', {
+      p_account_id: accountId,
+      p_kind: input.kind,
+      p_amount_paise: input.amount_paise,
+      p_description: input.note,
+      p_reference: null,
+      p_created_by: actorUserId,
+    }),
+    'Updating wallet',
+  );
+  clearSendGateCache();
+}

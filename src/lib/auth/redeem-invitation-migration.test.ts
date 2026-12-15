@@ -18,6 +18,13 @@ const tablesWithoutDomainData = new Set([
   // at creation, so it can't signal "this account holds data". It
   // cascades away with an empty account a joining user leaves behind.
   "account_subscriptions",
+  // Telesure fork (migration 902): wallet bookkeeping. A personal
+  // account with charges would also hold messages/contacts, which the
+  // function already checks; the wallet rows themselves can't exist
+  // without those, so they add no separate "has data" signal.
+  "account_wallets",
+  "wallet_transactions",
+  "message_charges",
 ]);
 
 function accountScopedTables(): Set<string> {

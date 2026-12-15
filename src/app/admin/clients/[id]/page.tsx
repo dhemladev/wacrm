@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClientEditor } from '@/components/admin/client-editor';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { getClient, listClientMembers, listPlans } from '@/lib/platform/admin-data';
+import { getClient, getClientWallet, listClientMembers, listPlans } from '@/lib/platform/admin-data';
+import { WalletPanel } from '@/components/admin/wallet-panel';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -10,7 +11,7 @@ export default async function AdminClientPage({ params }: Params) {
   const { id } = await params;
   const [client, plans] = await Promise.all([getClient(id), listPlans()]);
   if (!client) notFound();
-  const members = await listClientMembers(id);
+  const [members, wallet] = await Promise.all([listClientMembers(id), getClientWallet(id)]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -33,6 +34,14 @@ export default async function AdminClientPage({ params }: Params) {
         name={client.name}
         subscription={client.subscription}
         plans={plans.map((p) => ({ code: p.code, name: p.name, is_active: p.is_active }))}
+      />
+
+      <WalletPanel
+        accountId={client.account_id}
+        billingMode={client.subscription?.billing_mode ?? 'byo_meta'}
+        balancePaise={wallet.balance_paise}
+        monthSpendPaise={wallet.month_spend_paise}
+        transactions={wallet.transactions}
       />
 
       <div className="rounded-xl border border-border bg-card p-5">

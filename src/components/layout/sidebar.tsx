@@ -13,6 +13,7 @@ import {
   Crown,
   GitBranch,
   LayoutDashboard,
+  IndianRupee,
   Lock,
   LogOut,
   MessageSquare,
@@ -104,6 +105,7 @@ const navItems: NavItem[] = [
 ];
 
 const bottomNavItems = [
+  { href: "/billing", labelKey: "billing", icon: IndianRupee },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 

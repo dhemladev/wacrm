@@ -27,6 +27,59 @@ const cache = new Map<string, { status: EffectiveStatus | 'unknown'; at: number 
 /** Clear cached statuses, e.g. right after an admin changes one. */
 export function clearSendGateCache(): void {
   cache.clear();
+  walletCache.clear();
+  accountByPhone.clear();
+}
+
+export class WalletEmptyError extends Error {
+  constructor() {
+    super(
+      'Your Telesure wallet balance has run out. Template messages and broadcasts are paused until it is recharged; replies to customers still work.',
+    );
+    this.name = 'WalletEmptyError';
+  }
+}
+
+// Wallet balances move with every delivered message, so cache briefly.
+const WALLET_TTL_MS = 10_000;
+const walletCache = new Map<string, { canSend: boolean; at: number }>();
+const accountByPhone = new Map<string, { accountId: string | null; at: number }>();
+
+async function accountForPhone(phoneNumberId: string): Promise<string | null> {
+  const hit = accountByPhone.get(phoneNumberId);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.accountId;
+  const { data, error } = await supabaseAdmin()
+    .from('whatsapp_config')
+    .select('account_id')
+    .eq('phone_number_id', phoneNumberId)
+    .maybeSingle();
+  if (error) throw new Error(`wallet gate: config lookup failed: ${error.message}`);
+  const accountId = (data?.account_id as string | undefined) ?? null;
+  accountByPhone.set(phoneNumberId, { accountId, at: Date.now() });
+  return accountId;
+}
+
+/**
+ * Template messages are business-initiated and charged, so a
+ * wallet-billed account whose balance is at or below minus its credit
+ * limit can't send them. Free-form replies don't call this. Fails
+ * closed like the status gate. Skipped without Supabase configured.
+ */
+export async function assertTemplateSendAllowed(phoneNumberId: string): Promise<void> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const accountId = await accountForPhone(phoneNumberId);
+  if (!accountId) return;
+  const hit = walletCache.get(accountId);
+  let canSend: boolean;
+  if (hit && Date.now() - hit.at < WALLET_TTL_MS) {
+    canSend = hit.canSend;
+  } else {
+    const { data, error } = await supabaseAdmin().rpc('account_wallet_state', { p_account_id: accountId });
+    if (error) throw new Error(`wallet gate: state lookup failed: ${error.message}`);
+    canSend = (data as { can_send_templates?: boolean } | null)?.can_send_templates !== false;
+    walletCache.set(accountId, { canSend, at: Date.now() });
+  }
+  if (!canSend) throw new WalletEmptyError();
 }
 
 async function lookupStatus(phoneNumberId: string): Promise<EffectiveStatus | 'unknown'> {

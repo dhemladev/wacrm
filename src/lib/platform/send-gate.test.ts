@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({
   config: null as { account_id: string } | null,
   status: 'active' as string,
   configCalls: 0,
+  canSend: true as boolean,
 }));
 
 vi.mock('@/lib/automations/admin-client', () => ({
@@ -18,11 +19,20 @@ vi.mock('@/lib/automations/admin-client', () => ({
         }),
       }),
     }),
-    rpc: async () => ({ data: { status: h.status }, error: null }),
+    rpc: async (name: string) =>
+      name === 'account_wallet_state'
+        ? { data: { can_send_templates: h.canSend }, error: null }
+        : { data: { status: h.status }, error: null },
   }),
 }));
 
-import { AccountInactiveError, assertSendingAllowed, clearSendGateCache } from './send-gate';
+import {
+  AccountInactiveError,
+  WalletEmptyError,
+  assertSendingAllowed,
+  assertTemplateSendAllowed,
+  clearSendGateCache,
+} from './send-gate';
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
@@ -31,6 +41,7 @@ beforeEach(() => {
   h.config = { account_id: 'acc-1' };
   h.status = 'active';
   h.configCalls = 0;
+  h.canSend = true;
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -66,5 +77,20 @@ describe('assertSendingAllowed', () => {
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
     h.status = 'suspended';
     await expect(assertSendingAllowed('pn-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('assertTemplateSendAllowed', () => {
+  it('allows templates while the wallet can pay', async () => {
+    await expect(assertTemplateSendAllowed('pn-1')).resolves.toBeUndefined();
+  });
+  it('blocks templates once the wallet is exhausted', async () => {
+    h.canSend = false;
+    await expect(assertTemplateSendAllowed('pn-1')).rejects.toBeInstanceOf(WalletEmptyError);
+  });
+  it('ignores numbers no account owns', async () => {
+    h.config = null;
+    h.canSend = false;
+    await expect(assertTemplateSendAllowed('pn-x')).resolves.toBeUndefined();
   });
 });

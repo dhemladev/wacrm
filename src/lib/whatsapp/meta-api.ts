@@ -585,6 +585,11 @@ export async function sendTemplateMessage(
     contextMessageId,
   } = args
 
+  // Telesure wallet: templates are charged, so an empty wallet stops
+  // them (lazy import — see postToMessagesEndpoint).
+  const { assertTemplateSendAllowed } = await import('@/lib/platform/send-gate')
+  await assertTemplateSendAllowed(phoneNumberId)
+
   const templatePayload: Record<string, unknown> = {
     name: templateName,
     language: { code: language },
