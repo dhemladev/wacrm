@@ -6,6 +6,7 @@ import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { STATUS_LABELS } from '@/lib/platform/access';
 import { formatInrPaise } from '@/lib/platform/money';
 import { RechargeCard, RenewCard } from '@/components/billing/payment-actions';
+import { BillingDetailsForm } from '@/components/billing/billing-details-form';
 
 interface WalletState {
   billing_mode: 'wallet' | 'byo_meta';
@@ -26,6 +27,13 @@ interface Txn {
   balance_after: number;
   description: string | null;
   created_at: string;
+}
+
+interface InvoiceRow {
+  id: string;
+  number: string;
+  issued_at: string;
+  total_paise: number;
 }
 
 interface Payment {
@@ -63,6 +71,7 @@ export default function BillingPage() {
   const [usage, setUsage] = useState<UsageRow[]>([]);
   const [txns, setTxns] = useState<Txn[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +91,12 @@ export default function BillingPage() {
         .eq('status', 'paid')
         .order('created_at', { ascending: false })
         .limit(24),
-    ]).then(([w, u, t, p]) => {
+      supabase
+        .from('invoices')
+        .select('id, number, issued_at, total_paise')
+        .order('issued_at', { ascending: false })
+        .limit(24),
+    ]).then(([w, u, t, p, inv]) => {
       if (w.error || u.error || t.error) {
         setError('Could not load billing details. Please refresh.');
       } else {
@@ -90,6 +104,7 @@ export default function BillingPage() {
         setUsage((u.data ?? []) as UsageRow[]);
         setTxns((t.data ?? []) as Txn[]);
         setPayments((p.data ?? []) as Payment[]);
+        setInvoices((inv.data ?? []) as InvoiceRow[]);
       }
       setLoading(false);
     });
@@ -171,6 +186,31 @@ export default function BillingPage() {
         </p>
         <RenewCard currentCycle={access?.billing_cycle ?? 'monthly'} onPaid={() => window.location.reload()} />
       </div>
+
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="mb-1 text-sm font-semibold text-foreground">Billing details</h2>
+        <p className="mb-4 text-xs text-muted-foreground">Printed on your GST invoices. Add your GSTIN to claim input tax credit.</p>
+        <BillingDetailsForm />
+      </div>
+
+      {invoices.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Invoices</h2>
+          <ul className="divide-y divide-border text-sm">
+            {invoices.map((inv) => (
+              <li key={inv.id} className="flex items-center justify-between py-2">
+                <a href={`/invoice/${inv.id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">
+                  {inv.number}
+                </a>
+                <span className="text-muted-foreground">
+                  {new Date(inv.issued_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })} ·{' '}
+                  {formatInrPaise(Number(inv.total_paise))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {payments.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-5">

@@ -6,9 +6,11 @@ import {
   getClient,
   getClientWallet,
   listClientMembers,
+  listClientInvoices,
   listClientPayments,
   listPlans,
 } from '@/lib/platform/admin-data';
+import { formatInrPaise } from '@/lib/platform/money';
 import { PaymentsPanel } from '@/components/admin/payments-panel';
 import { WalletPanel } from '@/components/admin/wallet-panel';
 
@@ -18,10 +20,11 @@ export default async function AdminClientPage({ params }: Params) {
   const { id } = await params;
   const [client, plans] = await Promise.all([getClient(id), listPlans()]);
   if (!client) notFound();
-  const [members, wallet, payments] = await Promise.all([
+  const [members, wallet, payments, invoices] = await Promise.all([
     listClientMembers(id),
     getClientWallet(id),
     listClientPayments(id),
+    listClientInvoices(id),
   ]);
 
   return (
@@ -61,6 +64,25 @@ export default async function AdminClientPage({ params }: Params) {
         currentCycle={client.subscription?.billing_cycle ?? 'monthly'}
         payments={payments}
       />
+
+      {invoices.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Invoices</h2>
+          <ul className="divide-y divide-border text-sm">
+            {invoices.map((inv) => (
+              <li key={inv.id} className="flex items-center justify-between py-2">
+                <a href={`/invoice/${inv.id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">
+                  {inv.number}
+                </a>
+                <span className="text-muted-foreground">
+                  {new Date(inv.issued_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })} ·{' '}
+                  {formatInrPaise(inv.total_paise)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <WalletPanel
         accountId={client.account_id}

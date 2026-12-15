@@ -436,3 +436,69 @@ export async function recordOfflineRenewal(
   clearFeatureCache();
   return { period_end: row?.period_end ?? null };
 }
+
+// ------------------------------------------------------------
+// Company (seller) settings and invoices
+// ------------------------------------------------------------
+
+export interface CompanySettings {
+  legal_name: string | null;
+  trade_name: string | null;
+  gstin: string | null;
+  pan: string | null;
+  address: string | null;
+  state_code: string | null;
+  email: string | null;
+  phone: string | null;
+  invoice_prefix: string;
+  sac_code: string;
+  invoice_notes: string | null;
+}
+
+export async function getCompanySettings(): Promise<CompanySettings> {
+  const res = await supabaseAdmin().from('platform_settings').select('*').eq('id', 1).maybeSingle();
+  return (must(res, 'Loading settings') as CompanySettings | null) ?? {
+    legal_name: null,
+    trade_name: null,
+    gstin: null,
+    pan: null,
+    address: null,
+    state_code: null,
+    email: null,
+    phone: null,
+    invoice_prefix: 'TEL',
+    sac_code: '998314',
+    invoice_notes: null,
+  };
+}
+
+export async function saveCompanySettings(values: Record<string, string | null>): Promise<void> {
+  must(
+    await supabaseAdmin()
+      .from('platform_settings')
+      .upsert({ id: 1, ...values, updated_at: new Date().toISOString() }, { onConflict: 'id' }),
+    'Saving settings',
+  );
+}
+
+export async function issueMissingInvoices(): Promise<number> {
+  const res = await supabaseAdmin().rpc('issue_missing_invoices');
+  return Number(must(res, 'Issuing invoices') ?? 0);
+}
+
+export interface InvoiceSummary {
+  id: string;
+  number: string;
+  issued_at: string;
+  total_paise: number;
+}
+
+export async function listClientInvoices(accountId: string): Promise<InvoiceSummary[]> {
+  const res = await supabaseAdmin()
+    .from('invoices')
+    .select('id, number, issued_at, total_paise')
+    .eq('account_id', accountId)
+    .order('issued_at', { ascending: false })
+    .limit(24);
+  return must(res, 'Loading invoices') as InvoiceSummary[];
+}

@@ -28,6 +28,10 @@ const tablesWithoutDomainData = new Set([
   // Telesure fork (migration 903): payment records for a client account;
   // a personal account left behind by a joining user has none.
   "payment_orders",
+  // Telesure fork (migration 904): billing details and tax invoices of a
+  // client account; tied to its payments, like payment_orders.
+  "account_billing_profiles",
+  "invoices",
 ]);
 
 function accountScopedTables(): Set<string> {
