@@ -356,6 +356,27 @@ export type TemplateButton =
   | { type: 'PHONE_NUMBER'; text: string; phone_number: string }
   | { type: 'COPY_CODE'; text: string; example: string };
 
+/** Buttons allowed on a carousel card (Meta: up to 2 per card). */
+export type CarouselButton = Extract<TemplateButton, { type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' }>;
+
+/**
+ * One card of a media-card carousel template (Telesure R2 M3,
+ * migration 907). Every card has the same media kind and the same
+ * button layout; card text is optional but all-or-none.
+ */
+export interface CarouselCard {
+  header_type: 'image' | 'video';
+  /** The card's image/video: account media URL or a public link. Used as
+   *  the creation sample and, by default, on every send. */
+  media_url: string;
+  /** Resumable-Upload handle for creation (set by the submit route). */
+  header_handle?: string;
+  body_text?: string;
+  /** Sample values for the card text's {{n}}; also the default on send. */
+  body_examples?: string[];
+  buttons: CarouselButton[];
+}
+
 export interface TemplateSampleValues {
   body?: string[];
   header?: string[];
@@ -376,6 +397,8 @@ export interface MessageTemplate {
   buttons?: TemplateButton[];
   /** Tracked URL buttons: button index → real destination (migration 906). */
   link_destinations?: Record<string, string> | null;
+  /** Media-card carousel: 2–10 cards (migration 907). Null for normal templates. */
+  carousel_cards?: CarouselCard[] | null;
   sample_values?: TemplateSampleValues;
   status?: MessageTemplateStatus;
   meta_template_id?: string;

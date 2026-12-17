@@ -1142,7 +1142,8 @@
           "company": "Empresa"
         },
         "sampleName": "João Silva",
-        "sampleCompany": "Empresa Exemplo Ltda."
+        "sampleCompany": "Empresa Exemplo Ltda.",
+        "carouselNote": "Este é um carrossel com {count} cartões. Imagens, textos e botões dos cartões são enviados como estão no modelo; só as variáveis da mensagem abaixo são personalizadas."
       },
       "scheduleSend": {
         "title": "Revisar e enviar",
@@ -1954,7 +1955,41 @@
       "trackClicks": "Rastrear cliques",
       "trackClicksHint": "Enviado como link curto ({url}) para contar cada clique e depois abrir sua página.",
       "destinationPlaceholder": "https://seu-site.com/oferta",
-      "trackClicksLocked": "O rastreamento de cliques não está no seu plano. Fale com a Telesure para fazer upgrade."
+      "trackClicksLocked": "O rastreamento de cliques não está no seu plano. Fale com a Telesure para fazer upgrade.",
+      "carousel": {
+        "type": "Tipo de modelo",
+        "standard": "Padrão",
+        "carousel": "Carrossel",
+        "locked": "Modelos carrossel não estão no seu plano. Fale com a Telesure para fazer upgrade.",
+        "hint": "Uma mensagem seguida de 2–10 cartões deslizáveis, cada um com imagem ou vídeo e botões. Só Marketing.",
+        "cards": "Cartões",
+        "mediaKind": "Mídia dos cartões",
+        "image": "Imagens",
+        "video": "Vídeos",
+        "cardText": "Texto do cartão",
+        "cardTextToggle": "Adicionar texto a cada cartão (até {max} caracteres)",
+        "buttonLayout": "Botões em cada cartão",
+        "quickReply": "Resposta rápida",
+        "url": "Link",
+        "phone": "Telefone",
+        "removeButton": "Remover botão",
+        "addButton": "Adicionar botão",
+        "layoutHint": "A Meta exige os mesmos botões, na mesma ordem, em cada cartão. Textos e links podem variar.",
+        "card": "Cartão {n}",
+        "removeCard": "Remover cartão",
+        "uploadImage": "Enviar imagem",
+        "uploadVideo": "Enviar vídeo",
+        "mediaUrl": "ou cole um link público",
+        "cardTextPlaceholder": "Texto do cartão, ex. Vestido de seda, agora 20% off",
+        "cardSample": "Exemplo para {var}",
+        "buttonText": "Texto do botão {n}",
+        "urlSample": "Valor de exemplo para o final do link",
+        "addCard": "Adicionar cartão ({n}/{max})",
+        "wrongImage": "Use uma imagem JPG ou PNG.",
+        "wrongVideo": "Use um vídeo MP4 ou 3GP.",
+        "tooLarge": "O arquivo é grande demais (máx. {max} MB).",
+        "uploadFailed": "Falha no envio"
+      }
     },
     "roles": {
       "admin": "Administrador",
@@ -2882,7 +2917,19 @@
       "bodyValuesMissing": "O corpo tem {count} variável(is), mas apenas {got} valor(es) foram informados.",
       "urlButtonParamRequired": "O botão URL #{n} usa {var} — exige um valor em buttonParams[{index}].",
       "trackedDestinationInvalid": "Botão {n}: informe o endereço completo da página, começando com https://.",
-      "trackedUrlMustBeDynamic": "Botão {n}: um link rastreado deve terminar com {var}. Desative e ative o rastreamento de novo."
+      "trackedUrlMustBeDynamic": "Botão {n}: um link rastreado deve terminar com {var}. Desative e ative o rastreamento de novo.",
+      "carouselMarketingOnly": "Modelos carrossel devem estar na categoria Marketing.",
+      "carouselNoExtras": "Um carrossel tem apenas mensagem e cartões: remova cabeçalho, rodapé e botões.",
+      "carouselCardCount": "Um carrossel precisa de {min}–{max} cartões (você tem {got}).",
+      "carouselBodyAllOrNone": "Coloque texto em todos os cartões ou em nenhum.",
+      "carouselMediaKind": "Cartão {n}: a mídia deve ser imagem ou vídeo.",
+      "carouselMixedMedia": "Todos os cartões devem usar a mesma mídia: só imagens ou só vídeos.",
+      "carouselMediaMissing": "Cartão {n}: adicione uma imagem ou vídeo.",
+      "carouselBodyTooLong": "Cartão {n}: o texto pode ter até {max} caracteres.",
+      "carouselBodyExamples": "Cartão {n}: informe um valor de exemplo para cada variável do texto.",
+      "carouselButtonsCount": "Cartão {n}: adicione 1 ou {max} botões (resposta rápida, link ou telefone).",
+      "carouselNoTracking": "Cartão {n}: o rastreamento de cliques ainda não está disponível em cartões de carrossel.",
+      "carouselButtonsMismatch": "Todos os cartões devem ter os mesmos botões na mesma ordem."
     },
     "interactive": {
       "buttonCount": "A mensagem interativa com botões exige de 1 a {max} botões (tem {got}).",

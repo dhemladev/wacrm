@@ -19,7 +19,7 @@ import {
   readTemplatePayload,
   requireTemplateAdmin,
   templatePayloadColumns,
-  clickTrackingDenied,
+  templateFeaturesDenied,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
 
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const trackingDenied = await clickTrackingDenied(accountId, payload)
+    const trackingDenied = await templateFeaturesDenied(accountId, payload)
     if (trackingDenied) return trackingDenied
 
     const { data: existing, error: existingErr } = await findExistingTemplate(

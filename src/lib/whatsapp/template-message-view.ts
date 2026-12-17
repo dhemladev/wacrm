@@ -8,6 +8,14 @@ export interface TemplateMessageView {
   header: TemplateMessageHeader | null;
   footer: string | null;
   buttons: TemplateButton[];
+  /** Carousel templates: one entry per card, in order. */
+  cards: TemplateMessageCard[];
+}
+
+export interface TemplateMessageCard {
+  header: { type: 'image' | 'video'; url: string | null };
+  body: string | null;
+  buttons: TemplateButton[];
 }
 
 function escapeRegExp(value: string): string {
@@ -53,6 +61,11 @@ export function templateMessageView(
     header,
     footer: template?.footer_text || null,
     buttons: template?.buttons ?? [],
+    cards: (template?.carousel_cards ?? []).map((card) => ({
+      header: { type: card.header_type, url: card.media_url || null },
+      body: card.body_text?.trim() || null,
+      buttons: card.buttons ?? [],
+    })),
   };
 }
 

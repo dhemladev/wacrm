@@ -14,7 +14,9 @@ import type { TemplatePayload } from './template-validators';
 import type { TemplateButton } from '@/types';
 
 export interface MetaComponent {
-  type: 'HEADER' | 'BODY' | 'FOOTER' | 'BUTTONS';
+  type: 'HEADER' | 'BODY' | 'FOOTER' | 'BUTTONS' | 'CAROUSEL';
+  /** CAROUSEL only: one entry per card. */
+  cards?: { components: MetaComponent[] }[];
   format?: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
   text?: string;
   buttons?: MetaButtonPayload[];
@@ -134,9 +136,51 @@ const CATEGORY_TO_META: Record<
  * Assemble the full submit payload (name + category + language +
  * components in canonical order: HEADER → BODY → FOOTER → BUTTONS).
  */
+/**
+ * Media-card carousel (Telesure R2 M3): one CAROUSEL component whose
+ * cards each carry a media HEADER (Resumable-Upload handle), an
+ * optional BODY and their BUTTONS.
+ */
+function buildCarouselComponent(payload: TemplatePayload): MetaComponent | null {
+  const cards = payload.carousel_cards;
+  if (!cards || cards.length === 0) return null;
+  return {
+    type: 'CAROUSEL',
+    cards: cards.map((card) => {
+      const components: MetaComponent[] = [];
+      const header: MetaComponent = {
+        type: 'HEADER',
+        format: card.header_type === 'video' ? 'VIDEO' : 'IMAGE',
+      };
+      if (card.header_handle) header.example = { header_handle: [card.header_handle] };
+      components.push(header);
+      if (card.body_text?.trim()) {
+        const body: MetaComponent = { type: 'BODY', text: card.body_text };
+        const examples = card.body_examples?.filter((v) => v !== undefined) ?? [];
+        if (examples.length > 0) body.example = { body_text: [examples] };
+        components.push(body);
+      }
+      components.push({ type: 'BUTTONS', buttons: card.buttons.map(buildButtonPayload) });
+      return { components };
+    }),
+  };
+}
+
 export function buildMetaTemplatePayload(
   payload: TemplatePayload,
 ): MetaTemplateSubmitPayload {
+  const carousel = buildCarouselComponent(payload);
+  if (carousel) {
+    // A carousel is a body plus cards; header, footer and top-level
+    // buttons aren't allowed (the validator refuses them).
+    return {
+      name: payload.name,
+      category: CATEGORY_TO_META[payload.category],
+      language: payload.language,
+      components: [buildBodyComponent(payload), carousel],
+    };
+  }
+
   const components: MetaComponent[] = [];
   const header = buildHeaderComponent(payload);
   if (header) components.push(header);

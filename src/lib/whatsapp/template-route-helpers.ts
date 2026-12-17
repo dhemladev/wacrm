@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireRole, type AccountContext } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
-import type { TemplatePayload } from '@/lib/whatsapp/template-validators';
+import { isCarouselPayload, type TemplatePayload } from '@/lib/whatsapp/template-validators';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -77,24 +77,33 @@ export function templatePayloadColumns(payload: TemplatePayload) {
     buttons,
     link_destinations,
     sample_values: payload.sample_values ?? null,
+    carousel_cards: payload.carousel_cards?.length ? payload.carousel_cards : null,
   };
 }
 
 /**
- * Telesure plan check: saving a template with tracked links needs the
- * click_tracking feature. Returns a 403 response, or null when allowed.
+ * Telesure plan check: tracked links need the click_tracking feature
+ * and carousels the carousel feature. Returns a 403 response, or null
+ * when allowed.
  */
-export async function clickTrackingDenied(
+export async function templateFeaturesDenied(
   accountId: string,
   payload: TemplatePayload,
 ): Promise<NextResponse | null> {
   const tracks = (payload.buttons ?? []).some((b) => b.type === 'URL' && Boolean(b.destination?.trim()));
-  if (!tracks) return null;
-  if (await accountHasFeature(accountId, 'click_tracking')) return null;
-  return NextResponse.json(
-    { error: 'Click tracking is not included in your plan. Contact Telesure to upgrade.' },
-    { status: 403 },
-  );
+  if (tracks && !(await accountHasFeature(accountId, 'click_tracking'))) {
+    return NextResponse.json(
+      { error: 'Click tracking is not included in your plan. Contact Telesure to upgrade.' },
+      { status: 403 },
+    );
+  }
+  if (isCarouselPayload(payload) && !(await accountHasFeature(accountId, 'carousel'))) {
+    return NextResponse.json(
+      { error: 'Carousel templates are not included in your plan. Contact Telesure to upgrade.' },
+      { status: 403 },
+    );
+  }
+  return null;
 }
 
 /** WABA id + decrypted token from whatsapp_config (400 if missing). */

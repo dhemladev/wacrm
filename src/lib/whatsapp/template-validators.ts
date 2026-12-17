@@ -16,6 +16,7 @@
  */
 
 import type {
+  CarouselCard,
   MessageTemplate,
   TemplateButton,
   TemplateSampleValues,
@@ -51,6 +52,80 @@ export interface TemplatePayload {
   footer_text?: string;
   buttons?: TemplateButton[];
   sample_values?: TemplateSampleValues;
+  /** Media-card carousel (Telesure R2 M3). */
+  carousel_cards?: CarouselCard[];
+}
+
+export const CAROUSEL_LIMITS = {
+  minCards: 2,
+  maxCards: 10,
+  cardBodyMaxLength: 160,
+  maxCardButtons: 2,
+} as const;
+
+/** True when the payload is a carousel template. */
+export function isCarouselPayload(payload: Pick<TemplatePayload, 'carousel_cards'>): boolean {
+  return Array.isArray(payload.carousel_cards) && payload.carousel_cards.length > 0;
+}
+
+/**
+ * Meta's media-card carousel rules: Marketing only; a body plus 2–10
+ * cards and nothing else (no header, footer or top-level buttons);
+ * every card has the same media kind (image or video) and the same
+ * button layout (1–2 of quick reply / URL / phone, same order); card
+ * text is optional but all-or-none, up to 160 characters.
+ */
+export function validateCarousel(payload: TemplatePayload): void {
+  const cards = payload.carousel_cards;
+  if (!cards || cards.length === 0) return;
+  if (payload.category !== 'Marketing') throw new Error(t('carouselMarketingOnly'));
+  if (payload.header_type || payload.footer_text?.trim() || (payload.buttons?.length ?? 0) > 0) {
+    throw new Error(t('carouselNoExtras'));
+  }
+  if (cards.length < CAROUSEL_LIMITS.minCards || cards.length > CAROUSEL_LIMITS.maxCards) {
+    throw new Error(
+      t('carouselCardCount', { min: CAROUSEL_LIMITS.minCards, max: CAROUSEL_LIMITS.maxCards, got: cards.length }),
+    );
+  }
+
+  const kind = cards[0].header_type;
+  const withBody = cards.filter((c) => c.body_text?.trim()).length;
+  if (withBody !== 0 && withBody !== cards.length) throw new Error(t('carouselBodyAllOrNone'));
+  const layout = (cards[0].buttons ?? []).map((b) => b.type).join(',');
+
+  cards.forEach((card, i) => {
+    const n = i + 1;
+    if (card.header_type !== 'image' && card.header_type !== 'video') {
+      throw new Error(t('carouselMediaKind', { n }));
+    }
+    if (card.header_type !== kind) throw new Error(t('carouselMixedMedia'));
+    if (!card.media_url?.trim() && !card.header_handle) {
+      throw new Error(t('carouselMediaMissing', { n }));
+    }
+    const body = card.body_text?.trim() ?? '';
+    if (body.length > CAROUSEL_LIMITS.cardBodyMaxLength) {
+      throw new Error(t('carouselBodyTooLong', { n, max: CAROUSEL_LIMITS.cardBodyMaxLength }));
+    }
+    const vars = extractVariableIndices(body);
+    if (vars.length > 0) {
+      const examples = card.body_examples ?? [];
+      if (examples.length < vars.length || examples.slice(0, vars.length).some((v) => !v?.trim())) {
+        throw new Error(t('carouselBodyExamples', { n }));
+      }
+    }
+    const buttons = card.buttons ?? [];
+    if (buttons.length < 1 || buttons.length > CAROUSEL_LIMITS.maxCardButtons) {
+      throw new Error(t('carouselButtonsCount', { n, max: CAROUSEL_LIMITS.maxCardButtons }));
+    }
+    for (const b of buttons) {
+      if (b.type !== 'QUICK_REPLY' && b.type !== 'URL' && b.type !== 'PHONE_NUMBER') {
+        throw new Error(t('carouselButtonsCount', { n, max: CAROUSEL_LIMITS.maxCardButtons }));
+      }
+      if (b.type === 'URL' && b.destination) throw new Error(t('carouselNoTracking', { n }));
+    }
+    if (buttons.map((b) => b.type).join(',') !== layout) throw new Error(t('carouselButtonsMismatch'));
+    validateButtons(buttons);
+  });
 }
 
 export function validateTemplateName(name: string): void {
@@ -380,6 +455,7 @@ export function validateTemplatePayload(payload: TemplatePayload): {
   validateFooter(payload.footer_text);
   const headerResult = validateHeader(payload);
   validateButtons(payload.buttons);
+  validateCarousel(payload);
   validateSampleValues(payload, bodyVars.length, headerResult.variableCount);
   return {
     bodyVarCount: bodyVars.length,

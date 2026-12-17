@@ -230,6 +230,12 @@ export function Step3Personalize({
         </p>
       </div>
 
+      {(template.carousel_cards?.length ?? 0) > 0 && (
+        <div className="rounded-xl border border-border bg-card/50 p-4 text-sm text-muted-foreground">
+          {t('personalize.carouselNote', { count: template.carousel_cards?.length ?? 0 })}
+        </div>
+      )}
+
       {mediaHeaderType && (
         <div className="rounded-xl border border-border bg-card/50 p-4">
           <div className="mb-3 flex items-center gap-2">

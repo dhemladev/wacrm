@@ -1142,7 +1142,8 @@
           "company": "Empresa"
         },
         "sampleName": "Juan Pérez",
-        "sampleCompany": "Empresa Ejemplo S.A."
+        "sampleCompany": "Empresa Ejemplo S.A.",
+        "carouselNote": "Es un carrusel con {count} tarjetas. Las imágenes, textos y botones se envían como están guardados en la plantilla; solo se personalizan las variables del mensaje de abajo."
       },
       "scheduleSend": {
         "title": "Revisar y enviar",
@@ -1954,7 +1955,41 @@
       "trackClicks": "Rastrear clics",
       "trackClicksHint": "Se envía como enlace corto ({url}) para contar cada clic y luego abre tu página.",
       "destinationPlaceholder": "https://tu-sitio.com/oferta",
-      "trackClicksLocked": "El rastreo de clics no está en tu plan. Contacta a Telesure para mejorar tu plan."
+      "trackClicksLocked": "El rastreo de clics no está en tu plan. Contacta a Telesure para mejorar tu plan.",
+      "carousel": {
+        "type": "Tipo de plantilla",
+        "standard": "Estándar",
+        "carousel": "Carrusel",
+        "locked": "Las plantillas carrusel no están en tu plan. Contacta a Telesure para mejorar tu plan.",
+        "hint": "Un mensaje seguido de 2–10 tarjetas deslizables, cada una con imagen o video y botones. Solo Marketing.",
+        "cards": "Tarjetas",
+        "mediaKind": "Medio de las tarjetas",
+        "image": "Imágenes",
+        "video": "Videos",
+        "cardText": "Texto de tarjeta",
+        "cardTextToggle": "Agregar texto a cada tarjeta (hasta {max} caracteres)",
+        "buttonLayout": "Botones en cada tarjeta",
+        "quickReply": "Respuesta rápida",
+        "url": "Enlace",
+        "phone": "Teléfono",
+        "removeButton": "Quitar botón",
+        "addButton": "Agregar botón",
+        "layoutHint": "Meta exige los mismos botones, en el mismo orden, en cada tarjeta. Los textos y enlaces pueden variar.",
+        "card": "Tarjeta {n}",
+        "removeCard": "Quitar tarjeta",
+        "uploadImage": "Subir imagen",
+        "uploadVideo": "Subir video",
+        "mediaUrl": "o pega un enlace público",
+        "cardTextPlaceholder": "Texto de la tarjeta, p. ej. Vestido de seda, ahora 20% menos",
+        "cardSample": "Ejemplo para {var}",
+        "buttonText": "Texto del botón {n}",
+        "urlSample": "Valor de ejemplo para el final del enlace",
+        "addCard": "Agregar tarjeta ({n}/{max})",
+        "wrongImage": "Usa una imagen JPG o PNG.",
+        "wrongVideo": "Usa un video MP4 o 3GP.",
+        "tooLarge": "El archivo es demasiado grande (máx. {max} MB).",
+        "uploadFailed": "Error al subir"
+      }
     },
     "roles": {
       "admin": "Administrador",
@@ -2882,7 +2917,19 @@
       "bodyValuesMissing": "El cuerpo tiene {count} variable(s), pero solo se proporcionaron {got} valor(es).",
       "urlButtonParamRequired": "El botón URL #{n} usa {var}; requiere un valor en buttonParams[{index}].",
       "trackedDestinationInvalid": "Botón {n}: escribe la dirección completa de la página, empezando con https://.",
-      "trackedUrlMustBeDynamic": "Botón {n}: un enlace rastreado debe terminar en {var}. Desactiva y vuelve a activar el rastreo."
+      "trackedUrlMustBeDynamic": "Botón {n}: un enlace rastreado debe terminar en {var}. Desactiva y vuelve a activar el rastreo.",
+      "carouselMarketingOnly": "Las plantillas carrusel deben estar en la categoría Marketing.",
+      "carouselNoExtras": "Un carrusel solo tiene mensaje y tarjetas: quita el encabezado, el pie y los botones.",
+      "carouselCardCount": "Un carrusel necesita {min}–{max} tarjetas (tienes {got}).",
+      "carouselBodyAllOrNone": "Pon texto en todas las tarjetas o en ninguna.",
+      "carouselMediaKind": "Tarjeta {n}: el medio debe ser una imagen o un video.",
+      "carouselMixedMedia": "Todas las tarjetas deben usar el mismo medio: todo imágenes o todo videos.",
+      "carouselMediaMissing": "Tarjeta {n}: agrega una imagen o un video.",
+      "carouselBodyTooLong": "Tarjeta {n}: el texto puede tener hasta {max} caracteres.",
+      "carouselBodyExamples": "Tarjeta {n}: da un valor de ejemplo para cada variable del texto.",
+      "carouselButtonsCount": "Tarjeta {n}: agrega 1 o {max} botones (respuesta rápida, enlace o teléfono).",
+      "carouselNoTracking": "Tarjeta {n}: el rastreo de clics aún no está disponible en tarjetas de carrusel.",
+      "carouselButtonsMismatch": "Todas las tarjetas deben tener los mismos botones en el mismo orden."
     },
     "interactive": {
       "buttonCount": "El mensaje interactivo con botones requiere de 1 a {max} botones (tiene {got}).",

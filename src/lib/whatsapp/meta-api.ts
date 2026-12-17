@@ -514,6 +514,28 @@ import {
   type SendTimeParams,
 } from './template-send-builder'
 
+/**
+ * Carousel cards (Telesure R2 M3): turn each card's stored media (often
+ * a private account-bucket reference) into a link Meta can fetch,
+ * keeping any per-send overrides.
+ */
+async function resolveCarouselCards(
+  template: MessageTemplate,
+  messageParams: SendTimeParams | undefined,
+  accountId: string,
+): Promise<SendTimeParams['cards']> {
+  const cards = template.carousel_cards
+  if (!cards || cards.length === 0) return messageParams?.cards
+  return Promise.all(
+    cards.map(async (card, i) => {
+      const override = messageParams?.cards?.[i] ?? {}
+      if (override.mediaId) return override
+      const link = override.mediaUrl ?? card.media_url
+      return { ...override, mediaUrl: link ? await resolveMetaMediaLink(link, accountId) : undefined }
+    }),
+  )
+}
+
 async function resolveTemplateHeaderLink(
   template: MessageTemplate,
   messageParams: SendTimeParams | undefined,
@@ -624,6 +646,7 @@ export async function sendTemplateMessage(
       headerText: messageParams?.headerText,
       headerMediaUrl: await resolveTemplateHeaderLink(template, messageParams, accountId),
       headerMediaId: messageParams?.headerMediaId,
+      cards: await resolveCarouselCards(template, messageParams, accountId),
       buttonParams,
     })
     if (components.length > 0) {

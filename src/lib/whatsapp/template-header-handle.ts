@@ -1,5 +1,5 @@
 import { uploadResumableMedia } from '@/lib/whatsapp/meta-api'
-import { MEDIA_HEADER_SPECS, isMediaHeaderKind } from '@/lib/whatsapp/media-header-types'
+import { MEDIA_HEADER_SPECS, isMediaHeaderKind, type MediaHeaderKind } from '@/lib/whatsapp/media-header-types'
 import type { TemplatePayload } from '@/lib/whatsapp/template-validators'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { pinnedFetch } from '@/lib/webhooks/pinned-fetch'
@@ -32,11 +32,28 @@ export async function ensureMediaHeaderHandle(
   accessToken: string,
   accountId: string,
 ): Promise<void> {
+  // Carousel cards (Telesure R2 M3): every card's image/video needs its
+  // own handle at creation time, same as a media header.
+  for (const card of payload.carousel_cards ?? []) {
+    if (card.header_handle || !card.media_url) continue
+    card.header_handle = await uploadSampleHandle(card.header_type, card.media_url, accessToken, accountId)
+  }
+
   const kind = payload.header_type
   if (!isMediaHeaderKind(kind)) return
   if (payload.header_handle) return // already have one
   if (!payload.header_media_url) return // validator already requires url-or-handle
 
+  payload.header_handle = await uploadSampleHandle(kind, payload.header_media_url, accessToken, accountId)
+}
+
+/** Fetch a sample (guarded) and turn it into a Resumable-Upload handle. */
+async function uploadSampleHandle(
+  kind: MediaHeaderKind,
+  mediaUrl: string,
+  accessToken: string,
+  accountId: string,
+): Promise<string> {
   const spec = MEDIA_HEADER_SPECS[kind]
 
   const appId = process.env.META_APP_ID
@@ -50,7 +67,7 @@ export async function ensureMediaHeaderHandle(
   // link-local / reserved address. Same guard as the two other
   // outbound-fetch call sites (see lib/webhooks/ssrf.ts) — matching the
   // unreachable-host message keeps the failure from being an oracle.
-  const sampleUrl = await resolveMetaMediaLink(payload.header_media_url, accountId)
+  const sampleUrl = await resolveMetaMediaLink(mediaUrl, accountId)
   if (!(await isDeliverableUrl(sampleUrl))) {
     throw new Error(unreachableMessage())
   }
@@ -104,5 +121,5 @@ export async function ensureMediaHeaderHandle(
     mimeType,
     bytes,
   })
-  payload.header_handle = handle
+  return handle
 }

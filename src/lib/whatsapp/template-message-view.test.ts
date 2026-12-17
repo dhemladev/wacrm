@@ -76,7 +76,7 @@ describe('templateMessageView', () => {
   it('is empty when the template is unknown locally', () => {
     expect(
       templateMessageView({ media_url: 'https://x.example/a.png' }, null)
-    ).toEqual({ header: null, footer: null, buttons: [] });
+    ).toEqual({ header: null, footer: null, buttons: [], cards: [] });
   });
 
   it('is empty for a body-only template', () => {
@@ -84,6 +84,7 @@ describe('templateMessageView', () => {
       header: null,
       footer: null,
       buttons: [],
+      cards: [],
     });
   });
 });

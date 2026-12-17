@@ -33,7 +33,7 @@
  * not a 400 from Meta that doesn't say which field broke.
  */
 
-import type { MessageTemplate, TemplateButton } from '@/types';
+import type { CarouselCard, MessageTemplate, TemplateButton } from '@/types';
 import {
   extractTemplateVariables,
   extractVariableIndices,
@@ -62,11 +62,29 @@ export interface SendTimeParams {
    * override at send time.
    */
   buttonParams?: Record<number, string>;
+  /**
+   * Carousel templates: per-card overrides, by card index. Anything
+   * left out falls back to the card as saved (its media, its sample
+   * text values, its URL example).
+   */
+  cards?: CarouselSendParams[];
+}
+
+export interface CarouselSendParams {
+  /** Media link for this card (already resolved for Meta). */
+  mediaUrl?: string;
+  mediaId?: string;
+  body?: string[];
+  buttonParams?: Record<number, string>;
 }
 
 export type MetaSendComponent =
   | { type: 'header'; parameters: MetaSendParameter[] }
   | { type: 'body'; parameters: MetaSendParameter[] }
+  | {
+      type: 'carousel';
+      cards: { card_index: number; components: MetaSendComponent[] }[];
+    }
   | {
       type: 'button';
       sub_type: 'url' | 'quick_reply' | 'copy_code';
@@ -237,10 +255,89 @@ function buildButtonComponent(
  * Returns an empty array when the template is fully static (no
  * variables, no media header), which is a valid Meta request.
  */
+/**
+ * Media-card carousel (Telesure R2 M3): Meta needs every card on every
+ * send — its media, its text values when the card text has variables,
+ * a payload for each quick reply and the {{1}} value of dynamic URL
+ * buttons. Defaults come from the card as saved.
+ */
+function buildCarouselComponent(
+  cards: CarouselCard[],
+  params: SendTimeParams,
+): MetaSendComponent {
+  return {
+    type: 'carousel',
+    cards: cards.map((card, cardIndex) => {
+      const override = params.cards?.[cardIndex] ?? {};
+      const components: MetaSendComponent[] = [];
+
+      const link = override.mediaUrl ?? card.media_url;
+      const id = override.mediaId;
+      if (!link && !id) {
+        throw new Error(t('mediaHeaderSendSource', { type: card.header_type }));
+      }
+      const media: { link?: string; id?: string } = id ? { id } : { link };
+      components.push({
+        type: 'header',
+        parameters: [
+          card.header_type === 'video'
+            ? { type: 'video', video: media }
+            : { type: 'image', image: media },
+        ],
+      });
+
+      const keys = extractTemplateVariables(card.body_text ?? '');
+      if (keys.length > 0) {
+        const values = override.body ?? card.body_examples ?? [];
+        if (values.length < keys.length || values.slice(0, keys.length).some((v) => !String(v ?? '').trim())) {
+          throw new Error(t('bodyValuesMissing', { count: keys.length, got: values.length }));
+        }
+        components.push({
+          type: 'body',
+          parameters: keys.map((key, i) => textParameter(key, String(values[i]))),
+        });
+      }
+
+      card.buttons.forEach((button, index) => {
+        const value = override.buttonParams?.[index];
+        if (button.type === 'QUICK_REPLY') {
+          components.push({
+            type: 'button',
+            sub_type: 'quick_reply',
+            index: String(index),
+            parameters: [{ type: 'payload', payload: value?.trim() || button.text }],
+          });
+        } else if (button.type === 'URL' && extractVariableIndices(button.url).length > 0) {
+          const text = value?.trim() || button.example?.trim();
+          if (!text) {
+            throw new Error(t('urlButtonParamRequired', { n: index + 1, var: '{{1}}', index }));
+          }
+          components.push({
+            type: 'button',
+            sub_type: 'url',
+            index: String(index),
+            parameters: [{ type: 'text', text }],
+          });
+        }
+      });
+
+      return { card_index: cardIndex, components };
+    }),
+  };
+}
+
 export function buildSendComponents(
   template: MessageTemplate,
   params: SendTimeParams = {},
 ): MetaSendComponent[] {
+  if (template.carousel_cards && template.carousel_cards.length > 0) {
+    const out: MetaSendComponent[] = [];
+    const body = buildBodyComponent(template, params);
+    if (body) out.push(body);
+    out.push(buildCarouselComponent(template.carousel_cards, params));
+    return out;
+  }
+
   const out: MetaSendComponent[] = [];
   const header = buildHeaderComponent(template, params);
   if (header) out.push(header);

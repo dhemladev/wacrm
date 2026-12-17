@@ -51,12 +51,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type {
+  CarouselCard,
   MessageTemplate,
   TemplateButton,
   TemplateSampleValues,
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
 import { Switch } from '@/components/ui/switch';
+import { CarouselEditor, emptyCarouselCard } from './carousel-editor';
 import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { hasFeature } from '@/lib/platform/access';
 import {
@@ -93,6 +95,8 @@ interface TemplateFormData {
   body_samples: string[];
   footer_text: string;
   buttons: TemplateButton[];
+  /** Non-null for a carousel template (Telesure R2 M3). */
+  carousel_cards: CarouselCard[] | null;
 }
 
 const emptyForm: TemplateFormData = {
@@ -107,6 +111,7 @@ const emptyForm: TemplateFormData = {
   body_samples: [],
   footer_text: '',
   buttons: [],
+  carousel_cards: null,
 };
 
 const COMMON_LANGUAGE_CODES = [
@@ -146,6 +151,7 @@ export function TemplateManager() {
   const t = useTranslations('Settings.templates');
   const platformAccess = useAccountAccess();
   const clickTrackingAllowed = !platformAccess || hasFeature(platformAccess, 'click_tracking');
+  const carouselAllowed = !platformAccess || hasFeature(platformAccess, 'carousel');
   // Meta's category ids (stored as-is) → display label in the UI language.
   const categoryLabel = (category: string) =>
     t.has(`categoryLabels.${category}`) ? t(`categoryLabels.${category}`) : category;
@@ -235,6 +241,23 @@ export function TemplateManager() {
       sample_values.header = [form.header_sample.trim()];
     }
 
+    // Carousel (Telesure R2 M3): a body plus cards, nothing else.
+    if (form.carousel_cards) {
+      return {
+        name: form.name.trim(),
+        category: form.category,
+        language: form.language.trim() || 'en_US',
+        body_text: form.body_text.trim(),
+        sample_values: Object.keys(sample_values).length > 0 ? sample_values : undefined,
+        carousel_cards: form.carousel_cards.map((card) => ({
+          ...card,
+          media_url: card.media_url.trim(),
+          body_text: card.body_text === undefined ? undefined : card.body_text.trim(),
+          body_examples: card.body_examples?.map((v) => v.trim()),
+        })),
+      };
+    }
+
     return {
       name: form.name.trim(),
       category: form.category,
@@ -268,6 +291,7 @@ export function TemplateManager() {
       body_samples: template.sample_values?.body ?? [],
       footer_text: template.footer_text ?? '',
       buttons: mergeLinkDestinations(template.buttons, template.link_destinations),
+      carousel_cards: template.carousel_cards?.length ? template.carousel_cards : null,
     });
     setDialogOpen(true);
   }
@@ -762,7 +786,7 @@ export function TemplateManager() {
                       category: val as MessageTemplate['category'],
                     })
                   }
-                  disabled={categoryLocked}
+                  disabled={categoryLocked || form.carousel_cards !== null}
                 >
                   <SelectTrigger className="w-full bg-muted border-border text-foreground">
                     <SelectValue />
@@ -814,6 +838,43 @@ export function TemplateManager() {
             </div>
 
             <div className="space-y-2">
+              <Label className="text-muted-foreground">{t('carousel.type')}</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={form.carousel_cards ? 'outline' : 'default'}
+                  disabled={editingId !== null}
+                  onClick={() => setForm({ ...form, carousel_cards: null })}
+                  className="h-7 text-xs"
+                >
+                  {t('carousel.standard')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={form.carousel_cards ? 'default' : 'outline'}
+                  disabled={editingId !== null || (!carouselAllowed && !form.carousel_cards)}
+                  title={carouselAllowed ? undefined : t('carousel.locked')}
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      category: 'Marketing',
+                      carousel_cards: [emptyCarouselCard('image'), emptyCarouselCard('image')],
+                    })
+                  }
+                  className="h-7 text-xs"
+                >
+                  {!carouselAllowed && <Lock className="size-3" />}
+                  {t('carousel.carousel')}
+                </Button>
+              </div>
+              {form.carousel_cards && (
+                <p className="text-[11px] text-muted-foreground">{t('carousel.hint')}</p>
+              )}
+            </div>
+
+            <div className={form.carousel_cards ? 'hidden' : 'space-y-2'}>
               <Label className="text-muted-foreground">{t('header')}</Label>
               <Select
                 value={form.header_format}
@@ -988,7 +1049,17 @@ export function TemplateManager() {
               )}
             </div>
 
-            <div className="space-y-2">
+            {form.carousel_cards && (
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('carousel.cards')}</Label>
+                <CarouselEditor
+                  cards={form.carousel_cards}
+                  onChange={(cards) => setForm((prev) => ({ ...prev, carousel_cards: cards }))}
+                />
+              </div>
+            )}
+
+            <div className={form.carousel_cards ? 'hidden' : 'space-y-2'}>
               <Label className="text-muted-foreground">{t('footer')}</Label>
               <Input
                 placeholder={t('footerPlaceholder')}
@@ -1001,7 +1072,7 @@ export function TemplateManager() {
               />
             </div>
 
-            <div className="space-y-2">
+            <div className={form.carousel_cards ? 'hidden' : 'space-y-2'}>
               <div className="flex items-center justify-between">
                 <Label className="text-muted-foreground">{t('buttons')}</Label>
                 <Button

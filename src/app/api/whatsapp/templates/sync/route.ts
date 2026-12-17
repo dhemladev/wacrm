@@ -6,7 +6,7 @@ import {
 } from '@/lib/auth/account'
 import { metaApiBase } from '@/lib/whatsapp/meta-version'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
-import type { TemplateButton, TemplateSampleValues } from '@/types'
+import type { CarouselCard, TemplateButton, TemplateSampleValues } from '@/types'
 import {
   loadWabaCredentials,
   requireTemplateAdmin,
@@ -48,6 +48,37 @@ interface MetaTemplateComponent {
     header_handle?: string[]
     body_text?: string[][]
   }
+  /** CAROUSEL only. */
+  cards?: { components?: MetaTemplateComponent[] }[]
+}
+
+/**
+ * Telesure R2 M3: read a carousel made outside WACRM. Meta returns each
+ * card's sample media as a URL in example.header_handle, which becomes
+ * the card's media. Returns null when there is no usable carousel.
+ */
+function parseCarouselCards(component: MetaTemplateComponent | undefined): CarouselCard[] | null {
+  if (!component?.cards?.length) return null
+  const cards: CarouselCard[] = []
+  for (const card of component.cards) {
+    const parts = card.components ?? []
+    const header = parts.find((c) => c.type?.toUpperCase() === 'HEADER')
+    const body = parts.find((c) => c.type?.toUpperCase() === 'BODY')
+    const buttons = parts.find((c) => c.type?.toUpperCase() === 'BUTTONS')
+    const format = header?.format?.toUpperCase()
+    const mediaUrl = header?.example?.header_handle?.[0]
+    if ((format !== 'IMAGE' && format !== 'VIDEO') || !mediaUrl) return null
+    cards.push({
+      header_type: format === 'VIDEO' ? 'video' : 'image',
+      media_url: mediaUrl,
+      ...(body?.text ? { body_text: body.text, body_examples: body.example?.body_text?.[0] ?? [] } : {}),
+      buttons: parseButtons(buttons?.buttons).filter(
+        (b): b is CarouselCard['buttons'][number] =>
+          b.type === 'QUICK_REPLY' || b.type === 'URL' || b.type === 'PHONE_NUMBER',
+      ),
+    })
+  }
+  return cards.length >= 2 ? cards : null
 }
 
 interface MetaTemplate {
@@ -186,6 +217,9 @@ export async function POST() {
       const buttons = (t.components ?? []).find((c) => c.type === 'BUTTONS')
 
       const parsedButtons = parseButtons(buttons?.buttons)
+      const carouselCards = parseCarouselCards(
+        (t.components ?? []).find((c) => c.type?.toUpperCase() === 'CAROUSEL'),
+      )
       const sampleValues = extractSampleValues(body, header)
 
       const headerFormat = header?.format?.toUpperCase()
@@ -254,7 +288,9 @@ export async function POST() {
       } else {
         const { error: insErr } = await supabase
           .from('message_templates')
-          .insert({ ...row, user_id: userId })
+          // Carousel media is only taken from Meta for a new row: an
+          // existing row keeps the media WACRM stored for sending.
+          .insert({ ...row, user_id: userId, ...(carouselCards ? { carousel_cards: carouselCards } : {}) })
         if (insErr) {
           errors.push({
             name: t.name,

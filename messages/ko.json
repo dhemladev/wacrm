@@ -1142,7 +1142,8 @@
           "company": "회사"
         },
         "sampleName": "홍길동",
-        "sampleCompany": "예시 주식회사"
+        "sampleCompany": "예시 주식회사",
+        "carouselNote": "카드 {count}장으로 된 캐러셀입니다. 카드 이미지, 텍스트, 버튼은 템플릿에 저장된 대로 전송되며 아래 메시지 변수만 개인화됩니다."
       },
       "scheduleSend": {
         "title": "검토 및 전송",
@@ -1954,7 +1955,41 @@
       "trackClicks": "클릭 추적",
       "trackClicksHint": "단축 링크({url})로 보내 클릭을 집계한 뒤 페이지를 엽니다.",
       "destinationPlaceholder": "https://your-site.com/offer",
-      "trackClicksLocked": "클릭 추적은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요."
+      "trackClicksLocked": "클릭 추적은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요.",
+      "carousel": {
+        "type": "템플릿 유형",
+        "standard": "일반",
+        "carousel": "캐러셀",
+        "locked": "캐러셀 템플릿은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요.",
+        "hint": "메시지 뒤에 이미지나 동영상과 버튼이 있는 카드 2–10장이 이어집니다. 마케팅 전용입니다.",
+        "cards": "카드",
+        "mediaKind": "카드 미디어",
+        "image": "이미지",
+        "video": "동영상",
+        "cardText": "카드 텍스트",
+        "cardTextToggle": "각 카드에 텍스트 추가(최대 {max}자)",
+        "buttonLayout": "모든 카드의 버튼",
+        "quickReply": "빠른 답장",
+        "url": "링크",
+        "phone": "전화",
+        "removeButton": "버튼 삭제",
+        "addButton": "버튼 추가",
+        "layoutHint": "Meta는 모든 카드에 같은 버튼을 같은 순서로 요구합니다. 라벨과 링크는 달라도 됩니다.",
+        "card": "카드 {n}",
+        "removeCard": "카드 삭제",
+        "uploadImage": "이미지 업로드",
+        "uploadVideo": "동영상 업로드",
+        "mediaUrl": "또는 공개 링크 붙여넣기",
+        "cardTextPlaceholder": "카드 텍스트, 예: 실크 사리, 지금 20% 할인",
+        "cardSample": "{var} 예시",
+        "buttonText": "버튼 {n} 라벨",
+        "urlSample": "링크 끝부분 예시 값",
+        "addCard": "카드 추가 ({n}/{max})",
+        "wrongImage": "JPG 또는 PNG 이미지를 사용하세요.",
+        "wrongVideo": "MP4 또는 3GP 동영상을 사용하세요.",
+        "tooLarge": "파일이 너무 큽니다(최대 {max}MB).",
+        "uploadFailed": "업로드 실패"
+      }
     },
     "roles": {
       "admin": "관리자",
@@ -2882,7 +2917,19 @@
       "bodyValuesMissing": "본문에 변수가 {count}개 있지만 값은 {got}개만 제공되었습니다.",
       "urlButtonParamRequired": "URL 버튼 #{n}이(가) {var}을(를) 사용합니다 — buttonParams[{index}] 값이 필요합니다.",
       "trackedDestinationInvalid": "버튼 {n}: https://로 시작하는 전체 페이지 주소를 입력하세요.",
-      "trackedUrlMustBeDynamic": "버튼 {n}: 추적 링크는 {var}로 끝나야 합니다. 추적을 껐다가 다시 켜세요."
+      "trackedUrlMustBeDynamic": "버튼 {n}: 추적 링크는 {var}로 끝나야 합니다. 추적을 껐다가 다시 켜세요.",
+      "carouselMarketingOnly": "캐러셀 템플릿은 마케팅 카테고리여야 합니다.",
+      "carouselNoExtras": "캐러셀은 메시지와 카드만 가질 수 있습니다. 헤더, 푸터, 버튼을 제거하세요.",
+      "carouselCardCount": "캐러셀에는 카드가 {min}–{max}개 필요합니다(현재 {got}개).",
+      "carouselBodyAllOrNone": "모든 카드에 텍스트를 넣거나 모두 비워 두세요.",
+      "carouselMediaKind": "카드 {n}: 미디어는 이미지나 동영상이어야 합니다.",
+      "carouselMixedMedia": "모든 카드는 같은 미디어를 사용해야 합니다(모두 이미지 또는 모두 동영상).",
+      "carouselMediaMissing": "카드 {n}: 이미지나 동영상을 추가하세요.",
+      "carouselBodyTooLong": "카드 {n}: 카드 텍스트는 최대 {max}자입니다.",
+      "carouselBodyExamples": "카드 {n}: 카드 텍스트의 모든 변수에 예시 값을 입력하세요.",
+      "carouselButtonsCount": "카드 {n}: 버튼을 1개 또는 {max}개 추가하세요(빠른 답장, 링크, 전화).",
+      "carouselNoTracking": "카드 {n}: 캐러셀 카드에서는 아직 클릭 추적을 사용할 수 없습니다.",
+      "carouselButtonsMismatch": "모든 카드는 같은 버튼을 같은 순서로 가져야 합니다."
     },
     "interactive": {
       "buttonCount": "인터랙티브 버튼 메시지에는 버튼이 1-{max}개 필요합니다(현재 {got}개).",

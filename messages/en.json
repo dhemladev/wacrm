@@ -1142,7 +1142,8 @@
           "company": "Company"
         },
         "sampleName": "John Doe",
-        "sampleCompany": "Acme Corp"
+        "sampleCompany": "Acme Corp",
+        "carouselNote": "This is a carousel with {count} cards. Card images, texts and buttons are sent as saved in the template; only the message variables below are personalised."
       },
       "scheduleSend": {
         "title": "Review & Send",
@@ -1954,7 +1955,41 @@
       "trackClicks": "Track clicks",
       "trackClicksHint": "Sent as a short link ({url}) so each click is counted, then opens your page.",
       "destinationPlaceholder": "https://your-site.com/offer",
-      "trackClicksLocked": "Click tracking is not in your plan. Contact Telesure to upgrade."
+      "trackClicksLocked": "Click tracking is not in your plan. Contact Telesure to upgrade.",
+      "carousel": {
+        "type": "Template type",
+        "standard": "Standard",
+        "carousel": "Carousel",
+        "locked": "Carousel templates are not in your plan. Contact Telesure to upgrade.",
+        "hint": "A message followed by 2–10 swipeable cards, each with an image or video and buttons. Marketing only.",
+        "cards": "Cards",
+        "mediaKind": "Card media",
+        "image": "Images",
+        "video": "Videos",
+        "cardText": "Card text",
+        "cardTextToggle": "Add text to each card (up to {max} characters)",
+        "buttonLayout": "Buttons on every card",
+        "quickReply": "Quick reply",
+        "url": "Link",
+        "phone": "Phone",
+        "removeButton": "Remove button",
+        "addButton": "Add button",
+        "layoutHint": "Meta requires the same buttons, in the same order, on every card. Labels and links can differ.",
+        "card": "Card {n}",
+        "removeCard": "Remove card",
+        "uploadImage": "Upload image",
+        "uploadVideo": "Upload video",
+        "mediaUrl": "or paste a public link",
+        "cardTextPlaceholder": "Card text, e.g. Silk saree, now 20% off",
+        "cardSample": "Sample for {var}",
+        "buttonText": "Button {n} label",
+        "urlSample": "Sample value for the link ending",
+        "addCard": "Add card ({n}/{max})",
+        "wrongImage": "Use a JPG or PNG image.",
+        "wrongVideo": "Use an MP4 or 3GP video.",
+        "tooLarge": "That file is too large (max {max} MB).",
+        "uploadFailed": "Upload failed"
+      }
     },
     "roles": {
       "admin": "Admin",
@@ -2882,7 +2917,19 @@
       "bodyValuesMissing": "Body has {count} variable(s) but only {got} value(s) were supplied.",
       "urlButtonParamRequired": "URL button #{n} uses {var} — requires a buttonParams[{index}] value.",
       "trackedDestinationInvalid": "Button {n}: enter the full page address to open, starting with https://.",
-      "trackedUrlMustBeDynamic": "Button {n}: a tracked link must end with {var}. Turn tracking off and on again."
+      "trackedUrlMustBeDynamic": "Button {n}: a tracked link must end with {var}. Turn tracking off and on again.",
+      "carouselMarketingOnly": "Carousel templates must be in the Marketing category.",
+      "carouselNoExtras": "A carousel has a message and cards only: remove the header, footer and buttons.",
+      "carouselCardCount": "A carousel needs {min}–{max} cards (you have {got}).",
+      "carouselBodyAllOrNone": "Give every card text, or none of them.",
+      "carouselMediaKind": "Card {n}: the media must be an image or a video.",
+      "carouselMixedMedia": "All cards must use the same media: all images or all videos.",
+      "carouselMediaMissing": "Card {n}: add an image or video.",
+      "carouselBodyTooLong": "Card {n}: card text can be up to {max} characters.",
+      "carouselBodyExamples": "Card {n}: give a sample value for every variable in the card text.",
+      "carouselButtonsCount": "Card {n}: add 1 or {max} buttons (quick reply, link or phone).",
+      "carouselNoTracking": "Card {n}: click tracking is not available on carousel cards yet.",
+      "carouselButtonsMismatch": "Every card must have the same buttons in the same order."
     },
     "interactive": {
       "buttonCount": "Interactive button message requires 1-{max} buttons (got {got}).",

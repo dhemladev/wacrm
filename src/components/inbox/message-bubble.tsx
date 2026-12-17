@@ -283,6 +283,45 @@ function MessageContent({
               {view.footer}
             </p>
           )}
+          {view.cards.length > 0 && (
+            <div className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
+              {view.cards.map((card, ci) => (
+                <div
+                  key={ci}
+                  className={cn(
+                    "w-44 shrink-0 snap-start overflow-hidden rounded-lg border",
+                    isAgent ? "border-primary-foreground/20 bg-primary-foreground/10" : "border-border bg-muted/40",
+                  )}
+                >
+                  <div className="px-1.5 pt-0.5">
+                    <TemplateHeader header={card.header} message={message} t={t} />
+                  </div>
+                  {card.body && (
+                    <p className="whitespace-pre-wrap break-words px-2 pt-1 text-xs">{card.body}</p>
+                  )}
+                  <div className="mt-1 flex flex-col">
+                    {card.buttons.map((button, bi) => {
+                      const Icon = TEMPLATE_BUTTON_ICONS[button.type];
+                      return (
+                        <span
+                          key={bi}
+                          className={cn(
+                            "flex items-center justify-center gap-1 border-t py-1 text-xs font-medium",
+                            isAgent
+                              ? "border-primary-foreground/20 text-primary-foreground"
+                              : "border-border text-primary",
+                          )}
+                        >
+                          <Icon className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{button.text}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           {view.buttons.length > 0 && (
             <div
               className={cn(
