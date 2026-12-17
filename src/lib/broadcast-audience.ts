@@ -16,7 +16,44 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
+export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'broadcast';
+
+/**
+ * Retargeting: who to pick from an earlier broadcast, by how far each
+ * recipient got. Statuses only move forward (sent → delivered → read →
+ * replied), so `not_read` also covers people whose phone hides read
+ * receipts.
+ */
+export type RetargetStatus =
+  | 'all_received'
+  | 'failed'
+  | 'not_read'
+  | 'read_not_replied'
+  | 'replied';
+
+export const RETARGET_STATUSES: readonly RetargetStatus[] = [
+  'all_received',
+  'not_read',
+  'read_not_replied',
+  'replied',
+  'failed',
+];
+
+const RETARGET_RECIPIENT_STATUSES: Record<RetargetStatus, readonly string[]> = {
+  all_received: ['sent', 'delivered', 'read', 'replied'],
+  failed: ['failed'],
+  not_read: ['sent', 'delivered'],
+  read_not_replied: ['read'],
+  replied: ['replied'],
+};
+
+export function recipientStatusesFor(status: RetargetStatus): readonly string[] {
+  return RETARGET_RECIPIENT_STATUSES[status] ?? [];
+}
+
+export function isRetargetStatus(value: unknown): value is RetargetStatus {
+  return typeof value === 'string' && Object.hasOwn(RETARGET_RECIPIENT_STATUSES, value);
+}
 
 export interface CsvAudienceRow {
   phone: string;
@@ -30,6 +67,26 @@ export interface AudienceConfig {
   csvContacts?: CsvAudienceRow[];
   excludeTagIds?: string[];
   countryCode?: string;
+  /** `broadcast` audiences: the earlier broadcast to retarget. */
+  broadcastId?: string;
+  /** `broadcast` audiences: which of its recipients. */
+  retargetStatus?: RetargetStatus;
+}
+
+/**
+ * The audience fields saved with a broadcast (`audience_filter`) or a
+ * saved segment. CSV rows are left out: they're a one-off upload.
+ */
+export function audienceFilterOf(audience: AudienceConfig): AudienceConfig {
+  return {
+    type: audience.type,
+    tagIds: audience.tagIds,
+    customField: audience.customField,
+    excludeTagIds: audience.excludeTagIds,
+    countryCode: audience.countryCode,
+    broadcastId: audience.broadcastId,
+    retargetStatus: audience.retargetStatus,
+  };
 }
 
 async function withContext<T>(label: string, run: () => Promise<T>): Promise<T> {
@@ -77,6 +134,28 @@ export function fetchCustomFieldContactIds(
       return query.order('id').range(from, to);
     });
     return new Set(rows.map((row) => row.contact_id));
+  });
+}
+
+export function fetchBroadcastContactIds(
+  db: SupabaseClient,
+  broadcastId: string,
+  status: RetargetStatus,
+): Promise<Set<string>> {
+  return withContext('past broadcast recipients', async () => {
+    const rows = await fetchAllPages<{ contact_id: string | null }>((from, to) =>
+      db
+        .from('broadcast_recipients')
+        .select('contact_id')
+        .eq('broadcast_id', broadcastId)
+        .in('status', [...recipientStatusesFor(status)])
+        .not('contact_id', 'is', null)
+        .order('id')
+        .range(from, to),
+    );
+    const ids = new Set<string>();
+    for (const row of rows) if (row.contact_id) ids.add(row.contact_id);
+    return ids;
   });
 }
 
@@ -167,6 +246,13 @@ async function fetchAudienceContactIds(
   }
   if (audience.type === 'custom_field' && hasCustomFieldFilter(audience)) {
     return fetchCustomFieldContactIds(db, audience.customField);
+  }
+  if (
+    audience.type === 'broadcast' &&
+    audience.broadcastId &&
+    isRetargetStatus(audience.retargetStatus)
+  ) {
+    return fetchBroadcastContactIds(db, audience.broadcastId, audience.retargetStatus);
   }
   return null;
 }

@@ -55,6 +55,10 @@ import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
+import { useAccountAccess } from '@/components/layout/platform-access-gate';
+import { hasFeature } from '@/lib/platform/access';
+import { resolveAudienceContacts } from '@/lib/broadcast-audience';
+import { filterContactsInMemory, listSegments, type ContactSegment } from '@/lib/segments';
 import { phoneCountryLikePattern } from '@/lib/contacts/phone-country';
 import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
@@ -87,6 +91,12 @@ export default function ContactsPage() {
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  // Saved segment filter (Telesure R2). Exclusive with the tag filter.
+  const platformAccess = useAccountAccess();
+  const segmentsAllowed = !platformAccess || hasFeature(platformAccess, 'retargeting');
+  const [segments, setSegments] = useState<ContactSegment[]>([]);
+  const [segmentId, setSegmentId] = useState('');
+  const segmentCache = useRef<{ id: string; contacts: Contact[] } | null>(null);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -145,7 +155,28 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    const segment = segmentId ? segments.find((s) => s.id === segmentId) : undefined;
+
+    if (segment) {
+      // Saved segment (Telesure R2): resolve its audience once per
+      // selection, then search, country-filter and page it in memory.
+      let members = segmentCache.current?.id === segment.id ? segmentCache.current.contacts : null;
+      if (!members) {
+        try {
+          members = await resolveAudienceContacts(supabase, segment.audience, async () => []);
+        } catch {
+          if (seq !== fetchSeq.current) return;
+          toast.error(t('toastFailedLoad'));
+          setLoading(false);
+          return;
+        }
+        segmentCache.current = { id: segment.id, contacts: members };
+      }
+      if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+      const matching = filterContactsInMemory(members, term, phonePattern);
+      count = matching.length;
+      contactRows = matching.slice(from, to + 1);
+    } else if (selectedTagIds.length > 0) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -233,7 +264,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t, segmentId, segments]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -248,6 +279,19 @@ export default function ContactsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchContacts();
   }, [fetchContacts]);
+
+  useEffect(() => {
+    if (!segmentsAllowed) return;
+    let cancelled = false;
+    listSegments(supabase)
+      .then((rows) => {
+        if (!cancelled) setSegments(rows);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, segmentsAllowed]);
 
   function openAddForm() {
     setEditContact(null);
@@ -350,9 +394,20 @@ export default function ContactsPage() {
     a.name.localeCompare(b.name)
   );
   const hasActiveFilters =
-    search.trim().length > 0 || selectedTagIds.length > 0 || countryCode !== null;
+    search.trim().length > 0 ||
+    selectedTagIds.length > 0 ||
+    countryCode !== null ||
+    segmentId !== '';
+
+  function selectSegment(id: string) {
+    segmentCache.current = null;
+    setSegmentId(id);
+    if (id) setSelectedTagIds([]);
+    setPage(0);
+  }
 
   function toggleTagFilter(tagId: string) {
+    setSegmentId('');
     setSelectedTagIds((prev) =>
       prev.includes(tagId)
         ? prev.filter((id) => id !== tagId)
@@ -496,6 +551,22 @@ export default function ContactsPage() {
             }}
             className="shrink-0 hover:bg-muted"
           />
+
+          {segmentsAllowed && segments.length > 0 && (
+            <select
+              value={segmentId}
+              onChange={(e) => selectSegment(e.target.value)}
+              aria-label={t('segmentFilter')}
+              className="h-9 max-w-[14rem] shrink-0 rounded-lg border border-border bg-background px-2.5 text-sm text-foreground outline-none hover:bg-muted focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+              <option value="">{t('segmentAll')}</option>
+              {segments.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Active tag-filter chips */}

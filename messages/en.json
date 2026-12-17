@@ -609,7 +609,9 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "segmentFilter": "Filter by saved segment",
+      "segmentAll": "All segments"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -997,7 +999,10 @@
       "scheduledTitle": "Scheduled for {date}",
       "scheduledHint": "{count, number} {count, plural, =1 {recipient} other {recipients}} will be sent automatically. Cancel deletes the broadcast.",
       "scheduledSendNow": "Send now",
-      "scheduledCancel": "Cancel schedule"
+      "scheduledCancel": "Cancel schedule",
+      "retargetTitle": "Retarget this broadcast",
+      "retargetHint": "Start a new broadcast to one group of these recipients.",
+      "retargetLocked": "Retargeting is not in your plan. Contact Telesure to upgrade."
     },
     "new": {
       "title": "New Broadcast",
@@ -1036,7 +1041,8 @@
           "all": "All Contacts",
           "tags": "Filter by Tags",
           "customField": "Custom Field",
-          "csv": "Upload CSV"
+          "csv": "Upload CSV",
+          "broadcast": "Past Broadcast"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1069,7 +1075,33 @@
         "audienceSummary": "Audience Summary",
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
-        "selectTypeForEstimate": "Select an audience type to see the estimate."
+        "selectTypeForEstimate": "Select an audience type to see the estimate.",
+        "broadcastDesc": "Retarget people from an earlier broadcast by what they did.",
+        "pickBroadcast": "Earlier broadcast",
+        "selectBroadcast": "Select a broadcast...",
+        "noPastBroadcasts": "No sent broadcasts yet.",
+        "broadcastRecipients": "{count} recipients",
+        "retargetWho": "Who to include",
+        "retarget": {
+          "all_received": "Everyone who received it",
+          "not_read": "Didn't read",
+          "read_not_replied": "Read, didn't reply",
+          "replied": "Replied",
+          "failed": "Didn't receive (failed)"
+        },
+        "retargetHint": "\"Didn't read\" also includes people who turned off read receipts.",
+        "segments": "Saved segments",
+        "segmentsLocked": "Retargeting and saved segments are not in your plan. Contact Telesure to upgrade.",
+        "noSegments": "No saved segments yet",
+        "loadSegment": "Use a saved segment...",
+        "saveSegment": "Save as segment",
+        "segmentName": "Segment name",
+        "segmentSaved": "Segment saved",
+        "segmentFailed": "Could not update the segment: {error}",
+        "segmentDeleted": "Segment deleted",
+        "deleteSegment": "Delete",
+        "segmentNotSaveable": "CSV uploads can't be saved as a segment. Pick a filter instead.",
+        "cancel": "Cancel"
       },
       "personalize": {
         "title": "Personalize Variables",

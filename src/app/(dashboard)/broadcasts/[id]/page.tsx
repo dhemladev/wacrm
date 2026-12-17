@@ -43,6 +43,9 @@ import {
   getRecipientStatus,
 } from '@/lib/broadcast-status';
 import { isBroadcastDeliveryInFlight } from '@/lib/whatsapp/broadcast-delivery-lease';
+import { useAccountAccess } from '@/components/layout/platform-access-gate';
+import { hasFeature } from '@/lib/platform/access';
+import { RetargetPanel } from '@/components/broadcasts/retarget-panel';
 import { useTranslations } from 'next-intl';
 
 interface StatCardProps {
@@ -160,6 +163,7 @@ export default function BroadcastDetailPage() {
   const tStatus = useTranslations('Broadcasts.status');
   const broadcastId = params.id as string;
 
+  const platformAccess = useAccountAccess();
   const [broadcast, setBroadcast] = useState<Broadcast | null>(null);
   const [recipients, setRecipients] = useState<BroadcastRecipient[]>([]);
   const [loading, setLoading] = useState(true);
@@ -565,6 +569,14 @@ export default function BroadcastDetailPage() {
       </div>
 
       <FunnelChart steps={funnelSteps} />
+
+      {broadcast.status !== 'scheduled' && broadcast.status !== 'draft' && recipients.length > 0 && (
+        <RetargetPanel
+          broadcastId={broadcast.id}
+          recipients={recipients}
+          allowed={!platformAccess || hasFeature(platformAccess, 'retargeting')}
+        />
+      )}
 
       {/* Recipients Table */}
       <div className="rounded-xl border border-border bg-card">

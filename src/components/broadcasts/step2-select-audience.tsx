@@ -13,6 +13,10 @@ import { parseBroadcastCsv } from '@/lib/broadcast-csv';
 import { CustomField, Tag } from '@/types';
 import { Button } from '@/components/ui/button';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
+import { useAccountAccess } from '@/components/layout/platform-access-gate';
+import { hasFeature } from '@/lib/platform/access';
+import { RetargetPicker } from './retarget-picker';
+import { SavedSegmentsBar } from './saved-segments-bar';
 import { toast } from 'sonner';
 import {
   Users,
@@ -25,6 +29,8 @@ import {
   ArrowLeft,
   X,
   Globe,
+  History,
+  Lock,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -42,6 +48,9 @@ export function Step2SelectAudience({
   onBack,
 }: Step2Props) {
   const t = useTranslations('Broadcasts.wizard');
+  // Telesure plan: retargeting and saved segments are a plan feature.
+  const platformAccess = useAccountAccess();
+  const retargetingAllowed = !platformAccess || hasFeature(platformAccess, 'retargeting');
 
   const OPERATOR_OPTIONS = useMemo<{ value: CustomFieldOperator; label: string }[]>(() => [
     { value: 'is', label: t('selectAudience.operatorIs') },
@@ -78,6 +87,12 @@ export function Step2SelectAudience({
       label: t('selectAudience.method.csv'),
       description: t('selectAudience.csvDesc'),
       icon: Upload,
+    },
+    {
+      type: 'broadcast',
+      label: t('selectAudience.method.broadcast'),
+      description: t('selectAudience.broadcastDesc'),
+      icon: History,
     },
   ], [t]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -145,6 +160,8 @@ export function Step2SelectAudience({
         csvContacts: audience.csvContacts,
         excludeTagIds: audience.excludeTagIds,
         countryCode: audience.countryCode,
+        broadcastId: audience.broadcastId,
+        retargetStatus: audience.retargetStatus,
       });
     } catch {
       count = null;
@@ -159,6 +176,8 @@ export function Step2SelectAudience({
     audience.csvContacts,
     audience.excludeTagIds,
     audience.countryCode,
+    audience.broadcastId,
+    audience.retargetStatus,
   ]);
 
   useEffect(() => {
@@ -231,7 +250,11 @@ export function Step2SelectAudience({
       audience.customField.value.length > 0) ||
     (audience.type === 'csv' &&
       audience.csvContacts &&
-      audience.csvContacts.length > 0);
+      audience.csvContacts.length > 0) ||
+    (audience.type === 'broadcast' &&
+      retargetingAllowed &&
+      !!audience.broadcastId &&
+      !!audience.retargetStatus);
 
   return (
     <div className="space-y-6">
@@ -242,13 +265,22 @@ export function Step2SelectAudience({
         </p>
       </div>
 
+      <SavedSegmentsBar
+        audience={audience}
+        allowed={retargetingAllowed}
+        onLoad={(next) => onUpdate({ ...next, csvContacts: undefined })}
+      />
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {audienceOptions.map((option: { type: AudienceType; label: string; description: string; icon: typeof Users }) => {
           const isSelected = audience.type === option.type;
-          const Icon = option.icon;
+          const locked = option.type === 'broadcast' && !retargetingAllowed;
+          const Icon = locked ? Lock : option.icon;
           return (
             <button
               key={option.type}
+              disabled={locked}
+              title={locked ? t('selectAudience.segmentsLocked') : undefined}
               onClick={() =>
                 onUpdate({
                   ...audience,
@@ -262,9 +294,15 @@ export function Step2SelectAudience({
                       : undefined,
                   csvContacts:
                     option.type === 'csv' ? audience.csvContacts : undefined,
+                  broadcastId:
+                    option.type === 'broadcast' ? audience.broadcastId : undefined,
+                  retargetStatus:
+                    option.type === 'broadcast'
+                      ? audience.retargetStatus ?? 'not_read'
+                      : undefined,
                 })
               }
-              className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
+              className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
                 isSelected
                   ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
                   : 'border-border bg-card/50 hover:border-border'
@@ -374,6 +412,10 @@ export function Step2SelectAudience({
             </div>
           )}
         </div>
+      )}
+
+      {audience.type === 'broadcast' && retargetingAllowed && (
+        <RetargetPicker audience={audience} onUpdate={onUpdate} />
       )}
 
       {audience.type === 'csv' && (

@@ -609,7 +609,9 @@
       "toastBulkDeleted": "{count} contactos eliminados",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Quitar el filtro {name}",
-      "selectContact": "Seleccionar {name}"
+      "selectContact": "Seleccionar {name}",
+      "segmentFilter": "Filtrar por segmento guardado",
+      "segmentAll": "Todos los segmentos"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -997,7 +999,10 @@
       "scheduledTitle": "Programada para el {date}",
       "scheduledHint": "{count, number} {count, plural, =1 {destinatario se enviará} other {destinatarios se enviarán}} automáticamente. Cancelar elimina la difusión.",
       "scheduledSendNow": "Enviar ahora",
-      "scheduledCancel": "Cancelar programación"
+      "scheduledCancel": "Cancelar programación",
+      "retargetTitle": "Retargeting de esta difusión",
+      "retargetHint": "Inicia una nueva difusión para un grupo de estos destinatarios.",
+      "retargetLocked": "El retargeting no está en tu plan. Contacta a Telesure para mejorar tu plan."
     },
     "new": {
       "title": "Nueva difusión",
@@ -1036,7 +1041,8 @@
           "all": "Todos los contactos",
           "tags": "Filtrar por etiquetas",
           "customField": "Campo personalizado",
-          "csv": "Subir CSV"
+          "csv": "Subir CSV",
+          "broadcast": "Difusión anterior"
         },
         "allDesc": "Enviar a los {count} contactos de tu base de datos.",
         "allDescLoading": "Enviar a todos los contactos de tu base de datos.",
@@ -1069,7 +1075,33 @@
         "audienceSummary": "Resumen de la audiencia",
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatarios estimados",
-        "selectTypeForEstimate": "Selecciona un tipo de audiencia para ver la estimación."
+        "selectTypeForEstimate": "Selecciona un tipo de audiencia para ver la estimación.",
+        "broadcastDesc": "Vuelve a contactar a personas de una difusión anterior según lo que hicieron.",
+        "pickBroadcast": "Difusión anterior",
+        "selectBroadcast": "Selecciona una difusión...",
+        "noPastBroadcasts": "Aún no hay difusiones enviadas.",
+        "broadcastRecipients": "{count} destinatarios",
+        "retargetWho": "A quién incluir",
+        "retarget": {
+          "all_received": "Todos los que la recibieron",
+          "not_read": "No la leyeron",
+          "read_not_replied": "La leyeron, sin responder",
+          "replied": "Respondieron",
+          "failed": "No la recibieron (fallida)"
+        },
+        "retargetHint": "\"No la leyeron\" también incluye a quienes desactivaron las confirmaciones de lectura.",
+        "segments": "Segmentos guardados",
+        "segmentsLocked": "El retargeting y los segmentos guardados no están en tu plan. Contacta a Telesure para mejorar tu plan.",
+        "noSegments": "Aún no hay segmentos guardados",
+        "loadSegment": "Usar un segmento guardado...",
+        "saveSegment": "Guardar como segmento",
+        "segmentName": "Nombre del segmento",
+        "segmentSaved": "Segmento guardado",
+        "segmentFailed": "No se pudo actualizar el segmento: {error}",
+        "segmentDeleted": "Segmento eliminado",
+        "deleteSegment": "Eliminar",
+        "segmentNotSaveable": "Las cargas CSV no se pueden guardar como segmento. Elige un filtro.",
+        "cancel": "Cancelar"
       },
       "personalize": {
         "title": "Personalizar variables",

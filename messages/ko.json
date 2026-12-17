@@ -609,7 +609,9 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "segmentFilter": "저장된 세그먼트로 필터",
+      "segmentAll": "모든 세그먼트"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -997,7 +999,10 @@
       "scheduledTitle": "{date} 예약됨",
       "scheduledHint": "수신자 {count, number}명에게 자동으로 발송됩니다. 취소하면 브로드캐스트가 삭제됩니다.",
       "scheduledSendNow": "지금 보내기",
-      "scheduledCancel": "예약 취소"
+      "scheduledCancel": "예약 취소",
+      "retargetTitle": "이 브로드캐스트 리타겟팅",
+      "retargetHint": "이 수신자 중 한 그룹에게 새 브로드캐스트를 시작합니다.",
+      "retargetLocked": "리타겟팅은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요."
     },
     "new": {
       "title": "새 브로드캐스트",
@@ -1036,7 +1041,8 @@
           "all": "전체 연락처",
           "tags": "태그로 필터링",
           "customField": "커스텀 필드",
-          "csv": "CSV 업로드"
+          "csv": "CSV 업로드",
+          "broadcast": "이전 브로드캐스트"
         },
         "allDesc": "데이터베이스의 전체 연락처 {count}명에게 보냅니다.",
         "allDescLoading": "데이터베이스의 전체 연락처에게 보냅니다.",
@@ -1069,7 +1075,33 @@
         "audienceSummary": "대상 요약",
         "calculating": "계산 중…",
         "estimatedRecipients": "예상 수신자",
-        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요."
+        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
+        "broadcastDesc": "이전 브로드캐스트 수신자를 반응에 따라 다시 타겟팅합니다.",
+        "pickBroadcast": "이전 브로드캐스트",
+        "selectBroadcast": "브로드캐스트 선택...",
+        "noPastBroadcasts": "아직 보낸 브로드캐스트가 없습니다.",
+        "broadcastRecipients": "수신자 {count}명",
+        "retargetWho": "포함할 대상",
+        "retarget": {
+          "all_received": "받은 모든 사람",
+          "not_read": "읽지 않음",
+          "read_not_replied": "읽었지만 답장 없음",
+          "replied": "답장함",
+          "failed": "받지 못함 (실패)"
+        },
+        "retargetHint": "\"읽지 않음\"에는 읽음 확인을 끈 사람도 포함됩니다.",
+        "segments": "저장된 세그먼트",
+        "segmentsLocked": "리타겟팅과 저장된 세그먼트는 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요.",
+        "noSegments": "저장된 세그먼트가 없습니다",
+        "loadSegment": "저장된 세그먼트 사용...",
+        "saveSegment": "세그먼트로 저장",
+        "segmentName": "세그먼트 이름",
+        "segmentSaved": "세그먼트를 저장했습니다",
+        "segmentFailed": "세그먼트를 업데이트할 수 없습니다: {error}",
+        "segmentDeleted": "세그먼트를 삭제했습니다",
+        "deleteSegment": "삭제",
+        "segmentNotSaveable": "CSV 업로드는 세그먼트로 저장할 수 없습니다. 필터를 선택하세요.",
+        "cancel": "취소"
       },
       "personalize": {
         "title": "변수 개인화",

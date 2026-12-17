@@ -32,6 +32,10 @@ const tablesWithoutDomainData = new Set([
   // client account; tied to its payments, like payment_orders.
   "account_billing_profiles",
   "invoices",
+  // Telesure fork (migration 905): saved audience filters. A segment only
+  // points at tags, custom fields and broadcasts (already checked), so a
+  // personal account with nothing else has nothing a segment could reach.
+  "contact_segments",
 ]);
 
 function accountScopedTables(): Set<string> {

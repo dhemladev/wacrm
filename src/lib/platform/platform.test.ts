@@ -116,6 +116,9 @@ describe('parsePlanInput', () => {
     expect(r.value.features).toEqual({
       broadcasts: true,
       scheduling: false,
+      retargeting: false,
+      click_tracking: false,
+      carousel: false,
       automations: false,
       flows: false,
       ai: false,

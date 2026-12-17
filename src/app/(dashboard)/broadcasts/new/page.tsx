@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -11,7 +11,11 @@ import { Step2SelectAudience } from '@/components/broadcasts/step2-select-audien
 import { Step3Personalize } from '@/components/broadcasts/step3-personalize';
 import { Step4ScheduleSend } from '@/components/broadcasts/step4-schedule-send';
 import { useBroadcastSending } from '@/hooks/use-broadcast-sending';
-import type { AudienceConfig } from '@/lib/broadcast-audience';
+import {
+  audienceFilterOf,
+  isRetargetStatus,
+  type AudienceConfig,
+} from '@/lib/broadcast-audience';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -22,15 +26,38 @@ const steps = [
   { label: 'send', key: 'send' },
 ] as const;
 
+/**
+ * `/broadcasts/new?retarget=<broadcastId>&status=<retargetStatus>` opens
+ * the wizard with a "past broadcast" audience prefilled (the Retarget
+ * buttons on a broadcast's page link here).
+ */
+function initialAudience(params: URLSearchParams): AudienceConfig {
+  const broadcastId = params.get('retarget');
+  const status = params.get('status');
+  if (broadcastId && isRetargetStatus(status)) {
+    return { type: 'broadcast', broadcastId, retargetStatus: status };
+  }
+  return { type: 'all' };
+}
+
 export default function NewBroadcastPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewBroadcastWizard />
+    </Suspense>
+  );
+}
+
+function NewBroadcastWizard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const t = useTranslations('Broadcasts.new');
   const { accountId } = useAuth();
   const { createAndSendBroadcast, isProcessing, progress } = useBroadcastSending();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  const [audience, setAudience] = useState<AudienceConfig>(() => initialAudience(searchParams));
   const [variables, setVariables] = useState<
     Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
   >({});
@@ -44,14 +71,7 @@ export default function NewBroadcastPage() {
       const { broadcastId, interruption } = await createAndSendBroadcast({
         name,
         template,
-        audience: {
-          type: audience.type,
-          tagIds: audience.tagIds,
-          customField: audience.customField,
-          csvContacts: audience.csvContacts,
-          excludeTagIds: audience.excludeTagIds,
-          countryCode: audience.countryCode,
-        },
+        audience: { ...audienceFilterOf(audience), csvContacts: audience.csvContacts },
         variables,
         headerMediaUrl,
         scheduledAt,
@@ -113,11 +133,7 @@ export default function NewBroadcastPage() {
       template_name: template.name,
       template_language: template.language ?? 'en_US',
       template_variables: variables,
-      audience_filter: {
-        type: audience.type,
-        tagIds: audience.tagIds,
-        countryCode: audience.countryCode,
-      },
+      audience_filter: audienceFilterOf(audience),
       status: 'draft',
       total_recipients: 0,
       sent_count: 0,

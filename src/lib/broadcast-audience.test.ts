@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  audienceFilterOf,
   countAudience,
+  isRetargetStatus,
+  recipientStatusesFor,
   resolveAudienceContacts,
   type AudienceConfig,
 } from './broadcast-audience';
@@ -56,6 +59,12 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           filters.push((row) =>
             String(row[col] ?? '').toLowerCase().includes(needle),
           );
+          return builder;
+        },
+        not(col: string, op: string, value: unknown) {
+          if (op === 'is' && value === null) {
+            filters.push((row) => row[col] !== null && row[col] !== undefined);
+          }
           return builder;
         },
         in(col: string, values: readonly unknown[]) {
@@ -497,5 +506,103 @@ describe('countAudience', () => {
       }),
     ).toBeNull();
     expect(await countAudience(db, { type: 'csv' })).toBeNull();
+  });
+});
+
+describe('past broadcast (retargeting) audience', () => {
+  const people = contacts(6);
+  const B = 'b0000000-0000-4000-8000-000000000000';
+  const OTHER = 'b1111111-0000-4000-8000-000000000000';
+  const statuses = ['sent', 'delivered', 'read', 'replied', 'failed', 'pending'];
+  const recipients: Row[] = [
+    ...people.map((c, i) => ({
+      id: uuid('r', i),
+      broadcast_id: B,
+      contact_id: c.id,
+      status: statuses[i],
+    })),
+    // A deleted contact keeps its recipient row with contact_id NULL.
+    { id: uuid('r', 90), broadcast_id: B, contact_id: null, status: 'delivered' },
+    // Same contact, another broadcast: must not leak in.
+    { id: uuid('r', 91), broadcast_id: OTHER, contact_id: people[2].id, status: 'delivered' },
+  ];
+  const tables = { contacts: people, broadcast_recipients: recipients };
+
+  async function ids(audience: AudienceConfig) {
+    const { db } = cappedPostgrest(tables);
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    return resolved.map((c) => c.id).sort();
+  }
+
+  it('picks recipients by how far they got', async () => {
+    const base = { type: 'broadcast' as const, broadcastId: B };
+    expect(await ids({ ...base, retargetStatus: 'not_read' })).toEqual([people[0].id, people[1].id]);
+    expect(await ids({ ...base, retargetStatus: 'read_not_replied' })).toEqual([people[2].id]);
+    expect(await ids({ ...base, retargetStatus: 'replied' })).toEqual([people[3].id]);
+    expect(await ids({ ...base, retargetStatus: 'failed' })).toEqual([people[4].id]);
+    expect(await ids({ ...base, retargetStatus: 'all_received' })).toEqual(
+      [people[0].id, people[1].id, people[2].id, people[3].id].sort(),
+    );
+  });
+
+  it('applies exclude tags on top', async () => {
+    const { db } = cappedPostgrest({
+      ...tables,
+      contact_tags: [{ id: uuid('t', 0), contact_id: people[0].id, tag_id: 'x' }],
+    });
+    const resolved = await resolveAudienceContacts(
+      db,
+      { type: 'broadcast', broadcastId: B, retargetStatus: 'not_read', excludeTagIds: ['x'] },
+      noCsv,
+    );
+    expect(resolved.map((c) => c.id)).toEqual([people[1].id]);
+  });
+
+  it('counts the same people it sends to', async () => {
+    const { db } = cappedPostgrest(tables);
+    expect(
+      await countAudience(db, { type: 'broadcast', broadcastId: B, retargetStatus: 'all_received' }),
+    ).toBe(4);
+  });
+
+  it('is incomplete without a broadcast or a valid status', async () => {
+    const { db } = cappedPostgrest(tables);
+    expect(await countAudience(db, { type: 'broadcast', retargetStatus: 'replied' })).toBeNull();
+    expect(
+      await countAudience(db, {
+        type: 'broadcast',
+        broadcastId: B,
+        retargetStatus: 'clicked' as unknown as 'replied',
+      }),
+    ).toBeNull();
+    expect(await ids({ type: 'broadcast', broadcastId: B })).toEqual([]);
+  });
+
+  it('knows its statuses', () => {
+    expect(isRetargetStatus('not_read')).toBe(true);
+    expect(isRetargetStatus('toString')).toBe(false);
+    expect(recipientStatusesFor('not_read')).toEqual(['sent', 'delivered']);
+  });
+});
+
+describe('audienceFilterOf', () => {
+  it('keeps the filter fields and drops CSV rows', () => {
+    expect(
+      audienceFilterOf({
+        type: 'broadcast',
+        broadcastId: 'b',
+        retargetStatus: 'replied',
+        csvContacts: [{ phone: '+911' }],
+        excludeTagIds: ['x'],
+      }),
+    ).toEqual({
+      type: 'broadcast',
+      tagIds: undefined,
+      customField: undefined,
+      excludeTagIds: ['x'],
+      countryCode: undefined,
+      broadcastId: 'b',
+      retargetStatus: 'replied',
+    });
   });
 });

@@ -8,6 +8,7 @@ import {
   batchRetryDelayMs,
 } from '@/lib/broadcast-retry';
 import {
+  audienceFilterOf,
   resolveAudienceContacts,
   type AudienceConfig,
 } from '@/lib/broadcast-audience';
@@ -356,13 +357,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           template_variables: messageParams
             ? { ...payload.variables, [HEADER_MEDIA_URL_KEY]: headerMediaUrl }
             : payload.variables,
-          audience_filter: {
-            type: payload.audience.type,
-            tagIds: payload.audience.tagIds,
-            customField: payload.audience.customField,
-            excludeTagIds: payload.audience.excludeTagIds,
-            countryCode: payload.audience.countryCode,
-          },
+          audience_filter: audienceFilterOf(payload.audience),
           status: isScheduled ? 'scheduled' : 'sending',
           scheduled_at: isScheduled ? payload.scheduledAt : null,
           total_recipients: contacts.length,

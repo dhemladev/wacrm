@@ -9,9 +9,12 @@ import { Label } from '@/components/ui/label';
 const FEATURES: { key: string; label: string }[] = [
   { key: 'broadcasts', label: 'Broadcasts' },
   { key: 'scheduling', label: 'Scheduled broadcasts' },
+  { key: 'retargeting', label: 'Retargeting & saved segments' },
+  { key: 'click_tracking', label: 'Click tracking' },
+  { key: 'carousel', label: 'Carousel templates' },
   { key: 'automations', label: 'Automations' },
   { key: 'flows', label: 'Chatbot flows' },
-  { key: 'ai', label: 'AI agent' },
+  { key: 'ai', label: 'AI agent & campaign writer' },
   { key: 'api', label: 'Public API & webhooks' },
 ];
 const CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;

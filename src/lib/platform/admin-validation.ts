@@ -14,7 +14,17 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PLAN_CODE_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
-export const FEATURE_KEYS = ['broadcasts', 'scheduling', 'automations', 'flows', 'ai', 'api'] as const;
+export const FEATURE_KEYS = [
+  'broadcasts',
+  'scheduling',
+  'retargeting',
+  'click_tracking',
+  'carousel',
+  'automations',
+  'flows',
+  'ai',
+  'api',
+] as const;
 export const LIMIT_KEYS = ['max_agents', 'max_contacts'] as const;
 export const RATE_CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
 export const RATE_REGIONS = ['IN', 'default'] as const;
