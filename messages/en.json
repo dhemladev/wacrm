@@ -1989,6 +1989,38 @@
         "wrongVideo": "Use an MP4 or 3GP video.",
         "tooLarge": "That file is too large (max {max} MB).",
         "uploadFailed": "Upload failed"
+      },
+      "writer": {
+        "locked": "The AI campaign writer is not in your plan. Contact Telesure to upgrade.",
+        "open": "Write with AI",
+        "title": "AI campaign writer",
+        "close": "Close",
+        "offer": "What do you want to tell customers?",
+        "offerPlaceholder": "e.g. Diwali sale: 30% off all silk sarees until 5 Nov, free delivery above ₹999",
+        "brand": "Business name (optional)",
+        "audience": "Who is it for? (optional)",
+        "tone": "Tone",
+        "cta": "Buttons",
+        "tones": {
+          "friendly": "Friendly",
+          "professional": "Professional",
+          "festive": "Festive",
+          "urgent": "Urgent",
+          "premium": "Premium"
+        },
+        "ctas": {
+          "none": "No buttons",
+          "quick_reply": "Quick replies",
+          "url": "Link button",
+          "phone": "Call button"
+        },
+        "hint": "Uses your own AI key from AI agent. Drafts are written in the template language ({language}) and follow Meta's template rules. Nothing is sent to Meta until you submit.",
+        "generate": "Write 3 drafts",
+        "again": "Write again",
+        "writing": "Writing…",
+        "failed": "Could not write drafts. Try again.",
+        "openAiSettings": "Open AI agent settings",
+        "use": "Use this draft"
       }
     },
     "roles": {

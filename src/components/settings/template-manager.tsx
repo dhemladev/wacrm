@@ -59,6 +59,7 @@ import type {
 import { templateStatusConfig } from '@/lib/template-status';
 import { Switch } from '@/components/ui/switch';
 import { CarouselEditor, emptyCarouselCard } from './carousel-editor';
+import { AiCampaignWriter } from './ai-campaign-writer';
 import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { hasFeature } from '@/lib/platform/access';
 import {
@@ -152,6 +153,7 @@ export function TemplateManager() {
   const platformAccess = useAccountAccess();
   const clickTrackingAllowed = !platformAccess || hasFeature(platformAccess, 'click_tracking');
   const carouselAllowed = !platformAccess || hasFeature(platformAccess, 'carousel');
+  const aiWriterAllowed = !platformAccess || hasFeature(platformAccess, 'ai');
   // Meta's category ids (stored as-is) → display label in the UI language.
   const categoryLabel = (category: string) =>
     t.has(`categoryLabels.${category}`) ? t(`categoryLabels.${category}`) : category;
@@ -759,6 +761,27 @@ export function TemplateManager() {
           )}
 
           <div className="space-y-4 py-2">
+            {!editingId && !form.carousel_cards && (
+              <AiCampaignWriter
+                language={form.language}
+                category={form.category}
+                allowed={aiWriterAllowed}
+                onUse={(draft) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    name: draft.name,
+                    category: draft.category,
+                    language: draft.language,
+                    header_format: 'none',
+                    body_text: draft.body_text,
+                    body_samples: draft.body_samples,
+                    footer_text: draft.footer_text,
+                    buttons: draft.buttons,
+                  }))
+                }
+              />
+            )}
+
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('templateName')}</Label>
               <Input

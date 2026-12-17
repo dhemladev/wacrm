@@ -1989,6 +1989,38 @@
         "wrongVideo": "Usa un video MP4 o 3GP.",
         "tooLarge": "El archivo es demasiado grande (máx. {max} MB).",
         "uploadFailed": "Error al subir"
+      },
+      "writer": {
+        "locked": "El redactor de campañas con IA no está en tu plan. Contacta a Telesure para mejorar tu plan.",
+        "open": "Escribir con IA",
+        "title": "Redactor de campañas con IA",
+        "close": "Cerrar",
+        "offer": "¿Qué quieres decir a tus clientes?",
+        "offerPlaceholder": "p. ej. Rebajas: 30% en todos los vestidos hasta el 5 de noviembre, envío gratis",
+        "brand": "Nombre del negocio (opcional)",
+        "audience": "¿Para quién es? (opcional)",
+        "tone": "Tono",
+        "cta": "Botones",
+        "tones": {
+          "friendly": "Cercano",
+          "professional": "Profesional",
+          "festive": "Festivo",
+          "urgent": "Urgente",
+          "premium": "Premium"
+        },
+        "ctas": {
+          "none": "Sin botones",
+          "quick_reply": "Respuestas rápidas",
+          "url": "Botón de enlace",
+          "phone": "Botón de llamada"
+        },
+        "hint": "Usa tu propia clave de IA del agente de IA. Los borradores se escriben en el idioma de la plantilla ({language}) y siguen las reglas de Meta. No se envía nada a Meta hasta que lo envíes.",
+        "generate": "Escribir 3 borradores",
+        "again": "Escribir de nuevo",
+        "writing": "Escribiendo…",
+        "failed": "No se pudieron escribir borradores. Inténtalo de nuevo.",
+        "openAiSettings": "Abrir ajustes del agente de IA",
+        "use": "Usar este borrador"
       }
     },
     "roles": {

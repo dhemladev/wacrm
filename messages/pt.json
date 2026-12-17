@@ -1989,6 +1989,38 @@
         "wrongVideo": "Use um vídeo MP4 ou 3GP.",
         "tooLarge": "O arquivo é grande demais (máx. {max} MB).",
         "uploadFailed": "Falha no envio"
+      },
+      "writer": {
+        "locked": "O redator de campanhas com IA não está no seu plano. Fale com a Telesure para fazer upgrade.",
+        "open": "Escrever com IA",
+        "title": "Redator de campanhas com IA",
+        "close": "Fechar",
+        "offer": "O que você quer dizer aos clientes?",
+        "offerPlaceholder": "ex. Liquidação: 30% em todos os vestidos até 5 de novembro, frete grátis",
+        "brand": "Nome da empresa (opcional)",
+        "audience": "Para quem é? (opcional)",
+        "tone": "Tom",
+        "cta": "Botões",
+        "tones": {
+          "friendly": "Amigável",
+          "professional": "Profissional",
+          "festive": "Festivo",
+          "urgent": "Urgente",
+          "premium": "Premium"
+        },
+        "ctas": {
+          "none": "Sem botões",
+          "quick_reply": "Respostas rápidas",
+          "url": "Botão de link",
+          "phone": "Botão de ligação"
+        },
+        "hint": "Usa sua própria chave de IA do agente de IA. Os rascunhos são escritos no idioma do modelo ({language}) e seguem as regras da Meta. Nada é enviado à Meta até você enviar.",
+        "generate": "Escrever 3 rascunhos",
+        "again": "Escrever de novo",
+        "writing": "Escrevendo…",
+        "failed": "Não foi possível escrever rascunhos. Tente novamente.",
+        "openAiSettings": "Abrir configurações do agente de IA",
+        "use": "Usar este rascunho"
       }
     },
     "roles": {
