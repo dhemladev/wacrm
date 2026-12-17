@@ -12,6 +12,7 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Lock,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -55,6 +56,16 @@ import type {
   TemplateSampleValues,
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
+import { Switch } from '@/components/ui/switch';
+import { useAccountAccess } from '@/components/layout/platform-access-gate';
+import { hasFeature } from '@/lib/platform/access';
+import {
+  isValidDestination,
+  mergeLinkDestinations,
+  shortLinkBase,
+  trackedButtonUrl,
+  TRACKED_EXAMPLE_CODE,
+} from '@/lib/links/short-links';
 import {
   extractVariableIndices,
   TEMPLATE_LIMITS,
@@ -133,6 +144,8 @@ function emptyButton(type: TemplateButton['type']): TemplateButton {
 
 export function TemplateManager() {
   const t = useTranslations('Settings.templates');
+  const platformAccess = useAccountAccess();
+  const clickTrackingAllowed = !platformAccess || hasFeature(platformAccess, 'click_tracking');
   // Meta's category ids (stored as-is) → display label in the UI language.
   const categoryLabel = (category: string) =>
     t.has(`categoryLabels.${category}`) ? t(`categoryLabels.${category}`) : category;
@@ -254,7 +267,7 @@ export function TemplateManager() {
       body_text: template.body_text,
       body_samples: template.sample_values?.body ?? [],
       footer_text: template.footer_text ?? '',
-      buttons: template.buttons ?? [],
+      buttons: mergeLinkDestinations(template.buttons, template.link_destinations),
     });
     setDialogOpen(true);
   }
@@ -388,7 +401,32 @@ export function TemplateManager() {
     url?: string;
     phone_number?: string;
     example?: string;
+    destination?: string;
   };
+
+  // Telesure click tracking: a tracked URL button is sent to Meta as
+  // `<short base>/{{1}}` and keeps the real page in `destination`.
+  function setTracking(index: number, on: boolean) {
+    setForm((prev) => {
+      const current = prev.buttons[index];
+      if (!current || current.type !== 'URL') return prev;
+      const next = [...prev.buttons];
+      if (on) {
+        const previous = current.url.trim();
+        next[index] = {
+          type: 'URL',
+          text: current.text,
+          url: trackedButtonUrl(),
+          example: TRACKED_EXAMPLE_CODE,
+          destination:
+            previous && !previous.includes('{{') && isValidDestination(previous) ? previous : '',
+        };
+      } else {
+        next[index] = { type: 'URL', text: current.text, url: current.destination ?? '' };
+      }
+      return { ...prev, buttons: next };
+    });
+  }
   function updateButton(index: number, patch: ButtonPatch) {
     setForm((prev) => {
       const current = prev.buttons[index];
@@ -409,6 +447,7 @@ export function TemplateManager() {
             ...(patch.text !== undefined && { text: patch.text }),
             ...(patch.url !== undefined && { url: patch.url }),
             ...(patch.example !== undefined && { example: patch.example }),
+            ...(patch.destination !== undefined && { destination: patch.destination }),
           };
           break;
         case 'PHONE_NUMBER':
@@ -1050,6 +1089,33 @@ export function TemplateManager() {
                       </div>
                       {btn.type === 'URL' && (
                         <div className="space-y-1 pl-1">
+                          <label
+                            className="flex items-center gap-2 py-0.5 text-xs text-muted-foreground"
+                            title={clickTrackingAllowed ? undefined : t('trackClicksLocked')}
+                          >
+                            <Switch
+                              checked={btn.destination !== undefined}
+                              disabled={!clickTrackingAllowed && btn.destination === undefined}
+                              onCheckedChange={(on) => setTracking(i, on)}
+                            />
+                            {!clickTrackingAllowed && <Lock className="size-3" />}
+                            {t('trackClicks')}
+                          </label>
+                          {btn.destination !== undefined ? (
+                            <>
+                              <Input
+                                placeholder={t('destinationPlaceholder')}
+                                value={btn.destination}
+                                onChange={(e) =>
+                                  updateButton(i, { destination: e.target.value })
+                                }
+                                className="bg-muted border-border text-foreground placeholder:text-muted-foreground h-8 text-xs"
+                              />
+                              <p className="text-[11px] text-muted-foreground">
+                                {t('trackClicksHint', { url: `${shortLinkBase()}/…` })}
+                              </p>
+                            </>
+                          ) : (
                           <Input
                             placeholder={t.raw('urlPlaceholder')}
                             value={btn.url}
@@ -1058,7 +1124,8 @@ export function TemplateManager() {
                             }
                             className="bg-muted border-border text-foreground placeholder:text-muted-foreground h-8 text-xs"
                           />
-                          {extractVariableIndices(btn.url).length > 0 && (
+                          )}
+                          {btn.destination === undefined && extractVariableIndices(btn.url).length > 0 && (
                             <Input
                               placeholder={t.raw('urlSamplePlaceholder')}
                               value={btn.example ?? ''}

@@ -61,6 +61,13 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           );
           return builder;
         },
+        filter(col: string, op: string, value: unknown) {
+          if (value === null && (op === 'is' || op === 'not.is')) {
+            const wantNull = op === 'is';
+            filters.push((row) => (row[col] === null || row[col] === undefined) === wantNull);
+          }
+          return builder;
+        },
         not(col: string, op: string, value: unknown) {
           if (op === 'is' && value === null) {
             filters.push((row) => row[col] !== null && row[col] !== undefined);
@@ -572,10 +579,28 @@ describe('past broadcast (retargeting) audience', () => {
       await countAudience(db, {
         type: 'broadcast',
         broadcastId: B,
-        retargetStatus: 'clicked' as unknown as 'replied',
+        retargetStatus: 'bogus' as unknown as 'replied',
       }),
     ).toBeNull();
     expect(await ids({ type: 'broadcast', broadcastId: B })).toEqual([]);
+  });
+
+  it('splits receivers by click', async () => {
+    const clickedTables = {
+      contacts: people,
+      broadcast_recipients: recipients.map((r) =>
+        r.contact_id === people[1].id || r.contact_id === people[4].id
+          ? { ...r, clicked_at: '2026-12-17T10:00:00Z' }
+          : r,
+      ),
+    };
+    const { db } = cappedPostgrest(clickedTables);
+    const base = { type: 'broadcast' as const, broadcastId: B };
+    const clicked = await resolveAudienceContacts(db, { ...base, retargetStatus: 'clicked' }, noCsv);
+    // people[4] failed, so a stray click on it doesn't count as received.
+    expect(clicked.map((c) => c.id)).toEqual([people[1].id]);
+    const notClicked = await resolveAudienceContacts(db, { ...base, retargetStatus: 'not_clicked' }, noCsv);
+    expect(notClicked.map((c) => c.id).sort()).toEqual([people[0].id, people[2].id, people[3].id].sort());
   });
 
   it('knows its statuses', () => {

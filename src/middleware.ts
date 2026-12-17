@@ -1,7 +1,27 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { SHORT_LINK_FALLBACK, shortLinkAction } from '@/lib/links/short-links'
 
 export async function middleware(request: NextRequest) {
+  // Telesure click tracking: the short-link domain serves only
+  // /<code> (rewritten to the /r/<code> redirect), and /r/<code> on
+  // any host needs no session — skip the auth round-trip for clicks.
+  const shortLink = shortLinkAction(
+    request.headers.get('host'),
+    request.nextUrl.pathname,
+    process.env.SHORT_LINK_HOST,
+  )
+  if (shortLink) {
+    if (shortLink.kind === 'rewrite') {
+      const url = request.nextUrl.clone()
+      url.pathname = shortLink.path
+      return NextResponse.rewrite(url)
+    }
+    if (shortLink.kind === 'home') return NextResponse.redirect(SHORT_LINK_FALLBACK, 302)
+    if (shortLink.kind === 'pass') return NextResponse.next()
+    return new NextResponse('Not found', { status: 404 })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

@@ -5,28 +5,29 @@ import { Lock, Repeat } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   RETARGET_STATUSES,
-  recipientStatusesFor,
+  recipientInGroup,
   type RetargetStatus,
 } from '@/lib/broadcast-audience';
 
 /** Count the contacts each retarget group would reach. */
 export function retargetCounts(
-  recipients: readonly { status: string; contact_id: string | null }[],
+  recipients: readonly RecipientLike[],
 ): Record<RetargetStatus, number> {
   const counts = Object.fromEntries(RETARGET_STATUSES.map((s) => [s, 0])) as Record<
     RetargetStatus,
     number
   >;
   for (const s of RETARGET_STATUSES) {
-    const wanted = new Set(recipientStatusesFor(s));
     const contacts = new Set<string>();
     for (const r of recipients) {
-      if (r.contact_id && wanted.has(r.status)) contacts.add(r.contact_id);
+      if (r.contact_id && recipientInGroup(r, s)) contacts.add(r.contact_id);
     }
     counts[s] = contacts.size;
   }
   return counts;
 }
+
+type RecipientLike = { status: string; contact_id: string | null; clicked_at?: string | null };
 
 /**
  * "Retarget" shortcuts on a broadcast's page: each opens a new
@@ -36,14 +37,20 @@ export function RetargetPanel({
   broadcastId,
   recipients,
   allowed,
+  showClicks = false,
 }: {
   broadcastId: string;
-  recipients: readonly { status: string; contact_id: string | null }[];
+  recipients: readonly RecipientLike[];
   allowed: boolean;
+  /** Offer the clicked / didn't click groups (broadcasts with clicks). */
+  showClicks?: boolean;
 }) {
   const t = useTranslations('Broadcasts.detail');
   const tWho = useTranslations('Broadcasts.wizard.selectAudience.retarget');
   const counts = retargetCounts(recipients);
+  const groups = RETARGET_STATUSES.filter(
+    (s) => showClicks || (s !== 'clicked' && s !== 'not_clicked'),
+  );
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
@@ -55,7 +62,7 @@ export function RetargetPanel({
         {allowed ? t('retargetHint') : t('retargetLocked')}
       </p>
       <div className="flex flex-wrap gap-2">
-        {RETARGET_STATUSES.map((s) => {
+        {groups.map((s) => {
           const count = counts[s];
           const label = `${tWho(s)} (${count.toLocaleString()})`;
           if (!allowed || count === 0) {

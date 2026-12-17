@@ -928,7 +928,8 @@
         "delivery": "Entrega",
         "read": "Leídos",
         "status": "Estado",
-        "date": "Fecha"
+        "date": "Fecha",
+        "clicked": "Clics"
       },
       "errorLoad": "Error al cargar las difusiones",
       "broadcastInProgress": "Difusión en curso",
@@ -980,7 +981,8 @@
         "delivered": "Entregados",
         "read": "Leídos",
         "replied": "Respondidos",
-        "failed": "Fallidos"
+        "failed": "Fallidos",
+        "clicked": "Clics"
       },
       "toastFailedDelete": "Error al eliminar: {error}",
       "toastDeleted": "Difusión eliminada",
@@ -1087,7 +1089,9 @@
           "not_read": "No la leyeron",
           "read_not_replied": "La leyeron, sin responder",
           "replied": "Respondieron",
-          "failed": "No la recibieron (fallida)"
+          "failed": "No la recibieron (fallida)",
+          "clicked": "Hicieron clic",
+          "not_clicked": "No hicieron clic"
         },
         "retargetHint": "\"No la leyeron\" también incluye a quienes desactivaron las confirmaciones de lectura.",
         "segments": "Segmentos guardados",
@@ -1303,6 +1307,10 @@
         "time_based": {
           "label": "Por horario",
           "hint": "Según una programación recurrente"
+        },
+        "link_clicked": {
+          "label": "Clic en enlace",
+          "hint": "Cuando un contacto abre por primera vez un enlace rastreado de una plantilla"
         }
       },
       "trigger": "Disparador",
@@ -1942,7 +1950,11 @@
         "Marketing": "Marketing",
         "Utility": "Utilidad",
         "Authentication": "Autenticación"
-      }
+      },
+      "trackClicks": "Rastrear clics",
+      "trackClicksHint": "Se envía como enlace corto ({url}) para contar cada clic y luego abre tu página.",
+      "destinationPlaceholder": "https://tu-sitio.com/oferta",
+      "trackClicksLocked": "El rastreo de clics no está en tu plan. Contacta a Telesure para mejorar tu plan."
     },
     "roles": {
       "admin": "Administrador",
@@ -2868,7 +2880,9 @@
       "headerTextValueRequired": "La variable {var} del encabezado de texto requiere un valor; envía headerText.",
       "mediaHeaderSendSource": "El encabezado {type} requiere un enlace o id de medio al enviar; define header_media_url en la plantilla o envía headerMediaUrl/headerMediaId.",
       "bodyValuesMissing": "El cuerpo tiene {count} variable(s), pero solo se proporcionaron {got} valor(es).",
-      "urlButtonParamRequired": "El botón URL #{n} usa {var}; requiere un valor en buttonParams[{index}]."
+      "urlButtonParamRequired": "El botón URL #{n} usa {var}; requiere un valor en buttonParams[{index}].",
+      "trackedDestinationInvalid": "Botón {n}: escribe la dirección completa de la página, empezando con https://.",
+      "trackedUrlMustBeDynamic": "Botón {n}: un enlace rastreado debe terminar en {var}. Desactiva y vuelve a activar el rastreo."
     },
     "interactive": {
       "buttonCount": "El mensaje interactivo con botones requiere de 1 a {max} botones (tiene {got}).",

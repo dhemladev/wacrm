@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
+import { trackedButtons } from "@/lib/links/short-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,8 +73,11 @@ function collectVariableSlots(template: MessageTemplate): {
       ? (extractTemplateVariables(template.header_content)[0] ?? null)
       : null;
   const urlButtonSlots: UrlButtonSlot[] = [];
+  // Tracked buttons (Telesure click tracking) get their {{1}} code at
+  // send time, so they need no value from the agent.
+  const tracked = new Set(trackedButtons(template).map((b) => b.index));
   (template.buttons ?? []).forEach((b, i) => {
-    if (b.type === "URL" && extractVariableIndices(b.url).length > 0) {
+    if (b.type === "URL" && !tracked.has(i) && extractVariableIndices(b.url).length > 0) {
       urlButtonSlots.push({ index: i, text: b.text, url: b.url });
     }
   });

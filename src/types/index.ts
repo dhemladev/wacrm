@@ -341,7 +341,18 @@ export type MessageTemplateStatus =
 
 export type TemplateButton =
   | { type: 'QUICK_REPLY'; text: string }
-  | { type: 'URL'; text: string; url: string; example?: string }
+  | {
+      type: 'URL';
+      text: string;
+      url: string;
+      example?: string;
+      /**
+       * Telesure click tracking: the real page behind a tracked button.
+       * Only present in the builder / submit payload; stored separately
+       * in `message_templates.link_destinations`.
+       */
+      destination?: string;
+    }
   | { type: 'PHONE_NUMBER'; text: string; phone_number: string }
   | { type: 'COPY_CODE'; text: string; example: string };
 
@@ -363,6 +374,8 @@ export interface MessageTemplate {
   body_text: string;
   footer_text?: string;
   buttons?: TemplateButton[];
+  /** Tracked URL buttons: button index → real destination (migration 906). */
+  link_destinations?: Record<string, string> | null;
   sample_values?: TemplateSampleValues;
   status?: MessageTemplateStatus;
   meta_template_id?: string;
@@ -435,6 +448,8 @@ export interface Broadcast {
   read_count: number;
   replied_count: number;
   failed_count: number;
+  /** Telesure click tracking (migration 906): recipients who opened a tracked link. */
+  clicked_count?: number;
   /**
    * Set while a server-side delivery pass is fanning out, NULL when
    * idle. Claimed with a conditional UPDATE so two resumes can't both
@@ -459,6 +474,8 @@ export interface BroadcastRecipient {
   delivered_at?: string;
   read_at?: string;
   replied_at?: string;
+  /** First click on a tracked link in this message (migration 906). */
+  clicked_at?: string | null;
   error_message?: string;
   /**
    * Meta's message id, persisted when the broadcast send succeeds so
@@ -491,7 +508,9 @@ export type AutomationTriggerType =
   | 'time_based'
   /** Customer tapped a reply button / list row whose id matches; lets
    *  multi-step menus be chained across automations. */
-  | 'interactive_reply';
+  | 'interactive_reply'
+  /** Telesure click tracking: a contact first opened a tracked link. */
+  | 'link_clicked';
 
 export type AutomationStepType =
   | 'send_message'

@@ -928,7 +928,8 @@
         "delivery": "전달",
         "read": "읽음",
         "status": "상태",
-        "date": "날짜"
+        "date": "날짜",
+        "clicked": "클릭"
       },
       "errorLoad": "브로드캐스트를 불러오지 못했습니다",
       "broadcastInProgress": "브로드캐스트 진행 중",
@@ -980,7 +981,8 @@
         "delivered": "전달됨",
         "read": "읽음",
         "replied": "응답함",
-        "failed": "실패"
+        "failed": "실패",
+        "clicked": "클릭"
       },
       "toastFailedDelete": "삭제하지 못했습니다: {error}",
       "toastDeleted": "브로드캐스트가 삭제되었습니다",
@@ -1087,7 +1089,9 @@
           "not_read": "읽지 않음",
           "read_not_replied": "읽었지만 답장 없음",
           "replied": "답장함",
-          "failed": "받지 못함 (실패)"
+          "failed": "받지 못함 (실패)",
+          "clicked": "링크 클릭함",
+          "not_clicked": "클릭 안 함"
         },
         "retargetHint": "\"읽지 않음\"에는 읽음 확인을 끈 사람도 포함됩니다.",
         "segments": "저장된 세그먼트",
@@ -1303,6 +1307,10 @@
         "time_based": {
           "label": "시간 기반",
           "hint": "반복 일정에 따라"
+        },
+        "link_clicked": {
+          "label": "링크 클릭",
+          "hint": "연락처가 템플릿의 추적 링크를 처음 열 때"
         }
       },
       "trigger": "트리거",
@@ -1942,7 +1950,11 @@
         "Marketing": "마케팅",
         "Utility": "유틸리티",
         "Authentication": "인증"
-      }
+      },
+      "trackClicks": "클릭 추적",
+      "trackClicksHint": "단축 링크({url})로 보내 클릭을 집계한 뒤 페이지를 엽니다.",
+      "destinationPlaceholder": "https://your-site.com/offer",
+      "trackClicksLocked": "클릭 추적은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요."
     },
     "roles": {
       "admin": "관리자",
@@ -2868,7 +2880,9 @@
       "headerTextValueRequired": "헤더 텍스트 변수 {var}에 값이 필요합니다 — headerText를 전달하세요.",
       "mediaHeaderSendSource": "{type} 헤더는 전송 시 미디어 링크나 id가 필요합니다 — 템플릿에 header_media_url을 설정하거나 headerMediaUrl/headerMediaId를 전달하세요.",
       "bodyValuesMissing": "본문에 변수가 {count}개 있지만 값은 {got}개만 제공되었습니다.",
-      "urlButtonParamRequired": "URL 버튼 #{n}이(가) {var}을(를) 사용합니다 — buttonParams[{index}] 값이 필요합니다."
+      "urlButtonParamRequired": "URL 버튼 #{n}이(가) {var}을(를) 사용합니다 — buttonParams[{index}] 값이 필요합니다.",
+      "trackedDestinationInvalid": "버튼 {n}: https://로 시작하는 전체 페이지 주소를 입력하세요.",
+      "trackedUrlMustBeDynamic": "버튼 {n}: 추적 링크는 {var}로 끝나야 합니다. 추적을 껐다가 다시 켜세요."
     },
     "interactive": {
       "buttonCount": "인터랙티브 버튼 메시지에는 버튼이 1-{max}개 필요합니다(현재 {got}개).",

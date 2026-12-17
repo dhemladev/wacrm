@@ -29,26 +29,53 @@ export type RetargetStatus =
   | 'failed'
   | 'not_read'
   | 'read_not_replied'
-  | 'replied';
+  | 'replied'
+  /** Click tracking (migration 906): opened a tracked link / didn't. */
+  | 'clicked'
+  | 'not_clicked';
 
 export const RETARGET_STATUSES: readonly RetargetStatus[] = [
   'all_received',
   'not_read',
   'read_not_replied',
   'replied',
+  'clicked',
+  'not_clicked',
   'failed',
 ];
 
+const RECEIVED = ['sent', 'delivered', 'read', 'replied'] as const;
+
 const RETARGET_RECIPIENT_STATUSES: Record<RetargetStatus, readonly string[]> = {
-  all_received: ['sent', 'delivered', 'read', 'replied'],
+  all_received: RECEIVED,
   failed: ['failed'],
   not_read: ['sent', 'delivered'],
   read_not_replied: ['read'],
   replied: ['replied'],
+  clicked: RECEIVED,
+  not_clicked: RECEIVED,
 };
 
 export function recipientStatusesFor(status: RetargetStatus): readonly string[] {
   return RETARGET_RECIPIENT_STATUSES[status] ?? [];
+}
+
+/** Whether a group also filters on the click: true / false / don't care. */
+export function clickFilterFor(status: RetargetStatus): boolean | null {
+  if (status === 'clicked') return true;
+  if (status === 'not_clicked') return false;
+  return null;
+}
+
+/** Does one recipient row belong to a retarget group? */
+export function recipientInGroup(
+  recipient: { status: string; clicked_at?: string | null },
+  status: RetargetStatus,
+): boolean {
+  if (!recipientStatusesFor(status).includes(recipient.status)) return false;
+  const click = clickFilterFor(status);
+  if (click === null) return true;
+  return click === Boolean(recipient.clicked_at);
 }
 
 export function isRetargetStatus(value: unknown): value is RetargetStatus {
@@ -143,16 +170,20 @@ export function fetchBroadcastContactIds(
   status: RetargetStatus,
 ): Promise<Set<string>> {
   return withContext('past broadcast recipients', async () => {
-    const rows = await fetchAllPages<{ contact_id: string | null }>((from, to) =>
-      db
+    const click = clickFilterFor(status);
+    const rows = await fetchAllPages<{ contact_id: string | null }>((from, to) => {
+      const query = db
         .from('broadcast_recipients')
         .select('contact_id')
         .eq('broadcast_id', broadcastId)
         .in('status', [...recipientStatusesFor(status)])
-        .not('contact_id', 'is', null)
-        .order('id')
-        .range(from, to),
-    );
+        .not('contact_id', 'is', null);
+      // `.filter` keeps the builder's type shallow (a second `.not`
+      // trips TS2589 "excessively deep").
+      const filtered =
+        click === null ? query : query.filter('clicked_at', click ? 'not.is' : 'is', null);
+      return filtered.order('id').range(from, to);
+    });
     const ids = new Set<string>();
     for (const row of rows) if (row.contact_id) ids.add(row.contact_id);
     return ids;

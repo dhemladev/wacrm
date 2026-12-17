@@ -595,6 +595,27 @@ export async function sendTemplateMessage(
     language: { code: language },
   }
 
+  // Telesure click tracking: each tracked URL button gets a fresh short
+  // code as its {{1}} value (lazy import keeps the service client out
+  // of the browser bundle).
+  let buttonParams = messageParams?.buttonParams
+  let trackedLinkIds: string[] = []
+  const trackedLinks = template?.link_destinations
+    ? await import('@/lib/links/tracked-links')
+    : null
+  if (template && trackedLinks) {
+    const created = await trackedLinks.createTrackedLinks({
+      accountId,
+      template,
+      phone: to,
+      skipIndexes: Object.keys(buttonParams ?? {}).map(Number),
+    })
+    if (created.ids.length > 0) {
+      buttonParams = { ...buttonParams, ...created.codes }
+      trackedLinkIds = created.ids
+    }
+  }
+
   if (template) {
     const components = buildSendComponents(template, {
       // Legacy callers pass body values in `params`; fold them into
@@ -603,7 +624,7 @@ export async function sendTemplateMessage(
       headerText: messageParams?.headerText,
       headerMediaUrl: await resolveTemplateHeaderLink(template, messageParams, accountId),
       headerMediaId: messageParams?.headerMediaId,
-      buttonParams: messageParams?.buttonParams,
+      buttonParams,
     })
     if (components.length > 0) {
       templatePayload.components = components
@@ -618,7 +639,7 @@ export async function sendTemplateMessage(
     ]
   }
 
-  return postMessage({
+  const result = await postMessage({
     phoneNumberId,
     accessToken,
     to,
@@ -626,6 +647,10 @@ export async function sendTemplateMessage(
     payload: templatePayload,
     contextMessageId,
   })
+  if (trackedLinks && trackedLinkIds.length > 0) {
+    await trackedLinks.attachMessageId(trackedLinkIds, result.messageId)
+  }
+  return result
 }
 
 // ============================================================

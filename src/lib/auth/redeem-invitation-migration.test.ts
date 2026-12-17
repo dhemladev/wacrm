@@ -36,6 +36,10 @@ const tablesWithoutDomainData = new Set([
   // points at tags, custom fields and broadcasts (already checked), so a
   // personal account with nothing else has nothing a segment could reach.
   "contact_segments",
+  // Telesure fork (migration 906): short-link click records. Only ever
+  // written when a template is sent, so an account without messages
+  // (already checked) has none.
+  "tracked_links",
 ]);
 
 function accountScopedTables(): Set<string> {

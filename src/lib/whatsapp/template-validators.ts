@@ -22,6 +22,7 @@ import type {
 } from '@/types';
 import { getT } from '@/lib/i18n/translate';
 import { parseMediaUrl } from '@/lib/storage/media-ref';
+import { isValidDestination } from '@/lib/links/short-links';
 
 const t = getT('Validation.templates');
 
@@ -278,6 +279,16 @@ export function validateButtons(buttons: TemplateButton[] | undefined): void {
           new URL(b.url);
         } catch {
           throw new Error(t('urlButtonInvalidUrl', { n: i + 1 }));
+        }
+        // Telesure click tracking: a tracked button points at the
+        // short-link base with a {{1}} suffix and carries the real page.
+        if (b.destination !== undefined && b.destination !== '') {
+          if (!isValidDestination(b.destination)) {
+            throw new Error(t('trackedDestinationInvalid', { n: i + 1 }));
+          }
+          if (!/\{\{1\}\}\s*$/.test(b.url)) {
+            throw new Error(t('trackedUrlMustBeDynamic', { n: i + 1, var: '{{1}}' }));
+          }
         }
         const urlVars = extractVariableIndices(b.url);
         if (urlVars.length > 1) {

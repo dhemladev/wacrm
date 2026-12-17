@@ -28,6 +28,7 @@ import {
   CheckCheck,
   Eye,
   AlertCircle,
+  MousePointerClick,
   MessageCircle,
   Filter,
   Download,
@@ -349,6 +350,12 @@ export default function BroadcastDetailPage() {
     { label: t('stats.read'), value: broadcast.read_count, color: 'bg-blue-500' },
     { label: t('stats.replied'), value: broadcast.replied_count, color: 'bg-indigo-500' },
   ];
+  // Telesure click tracking: only broadcasts whose links were clicked
+  // show the Clicked card, funnel step and click retarget groups.
+  const hasClicks = (broadcast.clicked_count ?? 0) > 0;
+  if (hasClicks) {
+    funnelSteps.push({ label: t('stats.clicked'), value: broadcast.clicked_count ?? 0, color: 'bg-emerald-500' });
+  }
 
   return (
     <div className="space-y-6">
@@ -523,7 +530,9 @@ export default function BroadcastDetailPage() {
       )}
 
       {/* Stats — 6 cards: Total / Sent / Delivered / Read / Replied / Failed */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div
+        className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${hasClicks ? 'lg:grid-cols-7' : 'lg:grid-cols-6'}`}
+      >
         <StatCard
           label={t('stats.totalRecipients')}
           value={broadcast.total_recipients}
@@ -559,6 +568,15 @@ export default function BroadcastDetailPage() {
           icon={<MessageCircle className="h-4 w-4" />}
           color="bg-indigo-500/10 text-indigo-400"
         />
+        {hasClicks && (
+          <StatCard
+            label={t('stats.clicked')}
+            value={broadcast.clicked_count ?? 0}
+            total={broadcast.total_recipients}
+            icon={<MousePointerClick className="h-4 w-4" />}
+            color="bg-emerald-500/10 text-emerald-400"
+          />
+        )}
         <StatCard
           label={t('stats.failed')}
           value={broadcast.failed_count}
@@ -575,6 +593,7 @@ export default function BroadcastDetailPage() {
           broadcastId={broadcast.id}
           recipients={recipients}
           allowed={!platformAccess || hasFeature(platformAccess, 'retargeting')}
+          showClicks={hasClicks}
         />
       )}
 

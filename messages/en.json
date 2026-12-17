@@ -928,7 +928,8 @@
         "delivery": "Delivery",
         "read": "Read",
         "status": "Status",
-        "date": "Date"
+        "date": "Date",
+        "clicked": "Clicks"
       },
       "errorLoad": "Failed to load broadcasts",
       "broadcastInProgress": "Broadcast in progress",
@@ -980,7 +981,8 @@
         "delivered": "Delivered",
         "read": "Read",
         "replied": "Replied",
-        "failed": "Failed"
+        "failed": "Failed",
+        "clicked": "Clicked"
       },
       "toastFailedDelete": "Failed to delete: {error}",
       "toastDeleted": "Broadcast deleted",
@@ -1087,7 +1089,9 @@
           "not_read": "Didn't read",
           "read_not_replied": "Read, didn't reply",
           "replied": "Replied",
-          "failed": "Didn't receive (failed)"
+          "failed": "Didn't receive (failed)",
+          "clicked": "Clicked a link",
+          "not_clicked": "Didn't click"
         },
         "retargetHint": "\"Didn't read\" also includes people who turned off read receipts.",
         "segments": "Saved segments",
@@ -1303,6 +1307,10 @@
         "time_based": {
           "label": "Time-Based",
           "hint": "On a recurring schedule"
+        },
+        "link_clicked": {
+          "label": "Link Clicked",
+          "hint": "When a contact first opens a tracked link from a template"
         }
       },
       "trigger": "Trigger",
@@ -1942,7 +1950,11 @@
         "Marketing": "Marketing",
         "Utility": "Utility",
         "Authentication": "Authentication"
-      }
+      },
+      "trackClicks": "Track clicks",
+      "trackClicksHint": "Sent as a short link ({url}) so each click is counted, then opens your page.",
+      "destinationPlaceholder": "https://your-site.com/offer",
+      "trackClicksLocked": "Click tracking is not in your plan. Contact Telesure to upgrade."
     },
     "roles": {
       "admin": "Admin",
@@ -2868,7 +2880,9 @@
       "headerTextValueRequired": "Header text variable {var} requires a value — pass headerText.",
       "mediaHeaderSendSource": "{type} header requires a media link or id at send time — set header_media_url on the template or pass headerMediaUrl/headerMediaId.",
       "bodyValuesMissing": "Body has {count} variable(s) but only {got} value(s) were supplied.",
-      "urlButtonParamRequired": "URL button #{n} uses {var} — requires a buttonParams[{index}] value."
+      "urlButtonParamRequired": "URL button #{n} uses {var} — requires a buttonParams[{index}] value.",
+      "trackedDestinationInvalid": "Button {n}: enter the full page address to open, starting with https://.",
+      "trackedUrlMustBeDynamic": "Button {n}: a tracked link must end with {var}. Turn tracking off and on again."
     },
     "interactive": {
       "buttonCount": "Interactive button message requires 1-{max} buttons (got {got}).",

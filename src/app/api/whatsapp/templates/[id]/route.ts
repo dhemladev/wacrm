@@ -18,6 +18,7 @@ import {
   readTemplatePayload,
   requireTemplateAdmin,
   templatePayloadColumns,
+  clickTrackingDenied,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
 
@@ -134,6 +135,9 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
         { status: 400 },
       )
     }
+
+    const trackingDenied = await clickTrackingDenied(accountId, payload)
+    if (trackingDenied) return trackingDenied
 
     const categoryChanged = payload.category !== existing.category
     if (categoryChanged && !canEditTemplateCategory(existing.status)) {

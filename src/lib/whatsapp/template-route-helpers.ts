@@ -9,6 +9,8 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit';
 import { getT } from '@/lib/i18n/translate';
+import { splitLinkDestinations } from '@/lib/links/short-links';
+import { accountHasFeature } from '@/lib/platform/features';
 
 /**
  * Helpers for the /api/whatsapp/templates/* routes. Each returns its value
@@ -62,6 +64,9 @@ export async function readTemplatePayload(
 
 /** message_templates columns copied verbatim from a TemplatePayload. */
 export function templatePayloadColumns(payload: TemplatePayload) {
+  // Tracked URL buttons carry their real destination in the payload;
+  // it's stored apart from `buttons` (see migration 906).
+  const { buttons, link_destinations } = splitLinkDestinations(payload.buttons);
   return {
     header_type: payload.header_type ?? null,
     header_content: payload.header_content ?? null,
@@ -69,9 +74,27 @@ export function templatePayloadColumns(payload: TemplatePayload) {
     header_handle: payload.header_handle ?? null,
     body_text: payload.body_text,
     footer_text: payload.footer_text ?? null,
-    buttons: payload.buttons ?? null,
+    buttons,
+    link_destinations,
     sample_values: payload.sample_values ?? null,
   };
+}
+
+/**
+ * Telesure plan check: saving a template with tracked links needs the
+ * click_tracking feature. Returns a 403 response, or null when allowed.
+ */
+export async function clickTrackingDenied(
+  accountId: string,
+  payload: TemplatePayload,
+): Promise<NextResponse | null> {
+  const tracks = (payload.buttons ?? []).some((b) => b.type === 'URL' && Boolean(b.destination?.trim()));
+  if (!tracks) return null;
+  if (await accountHasFeature(accountId, 'click_tracking')) return null;
+  return NextResponse.json(
+    { error: 'Click tracking is not included in your plan. Contact Telesure to upgrade.' },
+    { status: 403 },
+  );
 }
 
 /** WABA id + decrypted token from whatsapp_config (400 if missing). */

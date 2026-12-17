@@ -7,7 +7,16 @@
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { canUseAccount, hasFeature, type AccountAccess } from './access';
 
-export type PlanFeature = 'broadcasts' | 'scheduling' | 'automations' | 'flows' | 'ai' | 'api';
+export type PlanFeature =
+  | 'broadcasts'
+  | 'scheduling'
+  | 'retargeting'
+  | 'click_tracking'
+  | 'carousel'
+  | 'automations'
+  | 'flows'
+  | 'ai'
+  | 'api';
 
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { access: AccountAccess | null; at: number }>();
