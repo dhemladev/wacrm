@@ -188,6 +188,8 @@ export interface Conversation {
   contact?: Contact;
   /** Telesure R5: the WhatsApp number this thread belongs to. */
   whatsapp_config_id?: string | null;
+  /** Telesure R6: the team the chat belongs to. */
+  team_id?: string | null;
   /**
    * AI auto-reply state for this thread (migration 029 + 033):
    *  - `ai_autoreply_disabled` — the bot is paused here (a human took
@@ -659,8 +661,10 @@ export interface TagStepConfig {
 }
 
 export interface AssignConversationStepConfig {
-  mode: 'specific' | 'round_robin';
+  /** Telesure R6: 'team' moves the chat to team_id and assigns by the team's rule. */
+  mode: 'specific' | 'round_robin' | 'team';
   agent_id?: string;
+  team_id?: string;
 }
 
 export interface UpdateContactFieldStepConfig {
@@ -694,7 +698,9 @@ export type ConditionSubject =
   | 'message_content'
   | 'time_of_day'
   // Telesure R5: operand 'open' or 'closed' (Settings → Inbox hours).
-  | 'business_hours';
+  | 'business_hours'
+  // Telesure R6: operand is a team id (the chat's team).
+  | 'team';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

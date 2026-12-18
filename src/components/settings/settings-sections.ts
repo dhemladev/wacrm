@@ -4,6 +4,7 @@ import {
   Inbox,
   KeyRound,
   LayoutGrid,
+  Network,
   Megaphone,
   Webhook,
   RefreshCw,
@@ -39,6 +40,7 @@ export const SETTINGS_SECTIONS = [
   'fields',
   'deals',
   'members',
+  'teams',
   'api',
   'audit',
   'store',
@@ -71,6 +73,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
+  // Telesure R6: teams and smart routing.
+  teams: { id: 'teams', label: 'Teams & routing', icon: Network, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
   audit: { id: 'audit', label: 'Audit log', icon: ScrollText, group: 'workspace' },
   // Telesure R3/R4: connections to other tools.

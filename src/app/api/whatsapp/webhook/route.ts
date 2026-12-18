@@ -23,6 +23,7 @@ import {
 } from '@/lib/whatsapp/webhook-signature'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
+import { routeConversation } from '@/lib/teams/route'
 import { classifyOptKeyword } from '@/lib/contacts/opt-out'
 import {
   isChargeableStatus,
@@ -1102,6 +1103,10 @@ async function processMessage(
   // logging zero steps. `runAutomationsForTrigger` owns its own try/catch
   // and never throws; the `.catch` is belt-and-braces so one trigger
   // type's failure can't skip the rest of the loop.
+  // Telesure R6: put an unassigned chat in its team and pick an agent
+  // before automations run (they can still reassign). Never throws.
+  await routeConversation(supabaseAdmin(), { accountId, conversationId: conversation.id, configId })
+
   for (const triggerType of automationTriggers) {
     await runAutomationsForTrigger({
       accountId,

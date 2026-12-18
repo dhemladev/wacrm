@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { WaitingChip } from "./waiting-chip";
 import { useWhatsAppNumbers } from "@/hooks/use-whatsapp-numbers";
+import { useTeams } from "@/hooks/use-teams";
 import { createClient } from "@/lib/supabase/client";
 import {
   CONVERSATION_SELECT,
@@ -187,9 +188,19 @@ export function ConversationList({
     return m;
   }, [numbers]);
 
+  // Telesure R6: team filter ("queue" = team chats nobody has yet) + chip.
+  const { teams } = useTeams();
+  const [teamFilter, setTeamFilter] = useState<string | null>(null);
+  const teamNames = useMemo(() => new Map(teams.map((tm) => [tm.id, tm.name])), [teams]);
+
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
     if (numberFilter) result = result.filter((c) => c.whatsapp_config_id === numberFilter);
+    if (teamFilter === "queue") {
+      result = result.filter((c) => c.team_id && !c.assigned_agent_id && c.status !== "closed");
+    } else if (teamFilter) {
+      result = result.filter((c) => c.team_id === teamFilter);
+    }
 
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
@@ -212,7 +223,7 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, numberFilter]);
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, numberFilter, teamFilter]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -421,6 +432,45 @@ export function ConversationList({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+
+          {teams.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  teamFilter ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span className="truncate">
+                  {teamFilter === "queue" ? t("teamQueue") : teamFilter ? teamNames.get(teamFilter) : t("allTeams")}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-64 w-56 border-border bg-popover">
+                <DropdownMenuItem
+                  onClick={() => setTeamFilter(null)}
+                  className={cn("text-sm", teamFilter === null ? "text-primary" : "text-popover-foreground")}
+                >
+                  {t("allTeams")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setTeamFilter("queue")}
+                  className={cn("text-sm", teamFilter === "queue" ? "text-primary" : "text-popover-foreground")}
+                >
+                  {t("teamQueue")}
+                </DropdownMenuItem>
+                {teams.map((tm) => (
+                  <DropdownMenuItem
+                    key={tm.id}
+                    onClick={() => setTeamFilter(tm.id)}
+                    className={cn("text-sm", teamFilter === tm.id ? "text-primary" : "text-popover-foreground")}
+                  >
+                    <span className="truncate">{tm.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
 
         {hasContactFilters && (
@@ -486,6 +536,7 @@ export function ConversationList({
                 onSelect={handleSelect}
                 t={t}
                 numberName={conv.whatsapp_config_id ? numberNames.get(conv.whatsapp_config_id) : undefined}
+                teamName={conv.team_id ? teamNames.get(conv.team_id) : undefined}
               />
             ))}
           </div>
@@ -502,6 +553,8 @@ interface ConversationItemProps {
   t: ReturnType<typeof useTranslations>;
   /** Telesure R5: shown when the workspace has several numbers. */
   numberName?: string;
+  /** Telesure R6: the chat's team. */
+  teamName?: string;
 }
 
 function ConversationItem({
@@ -510,6 +563,7 @@ function ConversationItem({
   onSelect,
   t,
   numberName,
+  teamName,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
   const contact = conversation.contact;
@@ -561,6 +615,11 @@ function ConversationItem({
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
+            {teamName && (
+              <span className="max-w-20 truncate rounded bg-primary/10 px-1 text-[10px] text-primary" title={teamName}>
+                {teamName}
+              </span>
+            )}
             {numberName && (
               <span className="max-w-20 truncate rounded bg-muted px-1 text-[10px] text-muted-foreground" title={numberName}>
                 {numberName}

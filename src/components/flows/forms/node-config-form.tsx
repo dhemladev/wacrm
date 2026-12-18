@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
 import { slugify, type BuilderNode } from "../shared";
 import { NextNodeRow, NodeKeySelect, TextRow } from "./fields";
+import { useTeams } from "@/hooks/use-teams";
 
 interface NodeConfigFormProps {
   node: BuilderNode;
@@ -198,12 +199,19 @@ export function NodeConfigForm({
 
     case "handoff":
       return (
-        <TextRow
-          label={t("internalNote")}
-          value={(cfg as { note?: string }).note ?? ""}
-          onChange={(v) => onUpdateConfig({ note: v })}
-          rows={2}
-        />
+        <>
+          <TextRow
+            label={t("internalNote")}
+            value={(cfg as { note?: string }).note ?? ""}
+            onChange={(v) => onUpdateConfig({ note: v })}
+            rows={2}
+          />
+          <HandoffTeamRow
+            value={(cfg as { assign_team?: string }).assign_team ?? ""}
+            onChange={(v) => onUpdateConfig({ assign_team: v || undefined })}
+            t={t}
+          />
+        </>
       );
 
     case "end":
@@ -213,6 +221,37 @@ export function NodeConfigForm({
         </p>
       );
   }
+}
+
+/** Telesure R6: hand the chat to a team (assigned by the team's rule). */
+function HandoffTeamRow({
+  value,
+  onChange,
+  t,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const { teams } = useTeams();
+  if (teams.length === 0 && !value) return null;
+  return (
+    <label className="block space-y-1 text-xs">
+      <span className="text-muted-foreground">{t("handoffTeam")}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground"
+      >
+        <option value="">{t("handoffNoTeam")}</option>
+        {teams.map((tm) => (
+          <option key={tm.id} value={tm.id}>
+            {tm.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 // ============================================================

@@ -377,7 +377,9 @@
       "noMessagesYet": "Aún no hay mensajes",
       "unknown": "Desconocido",
       "newMessage": "Nuevo mensaje",
-      "allNumbers": "Todos los números"
+      "allNumbers": "Todos los números",
+      "allTeams": "All teams",
+      "teamQueue": "Team queue"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -415,7 +417,13 @@
       "assigneeNoLongerMember": "Ese compañero ya no es miembro de esta cuenta",
       "networkError": "error de red",
       "documentFallback": "Documento",
-      "you": "Tú"
+      "you": "Tú",
+      "claim": "Claim",
+      "team": "Team",
+      "transferToTeam": "Transfer to team",
+      "teamTransferred": "Moved to the team and assigned.",
+      "teamQueued": "Moved to the team queue: no one is free right now.",
+      "teamTransferFailed": "Could not move the chat."
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -1485,7 +1493,8 @@
         "modeLabel": "Modo",
         "modes": {
           "round_robin": "Rotativo",
-          "specific": "Agente específico"
+          "specific": "Agente específico",
+          "team": "Team (by its rule)"
         },
         "agentLabel": "Agente",
         "fieldLabel": "Campo",
@@ -1505,7 +1514,8 @@
           "contact_field": "Campo del contacto",
           "message_content": "Contenido del mensaje",
           "time_of_day": "Hora del día",
-          "business_hours": "Inside business hours"
+          "business_hours": "Inside business hours",
+          "team": "Chat is in team"
         },
         "operandLabel": "Operando",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1526,7 +1536,10 @@
         "waitForReplyHint": "Se detiene aquí hasta que el cliente toque un botón o responda (hasta 24 h). Los pasos siguientes, incluido Si/Si no sobre el contenido del mensaje, usan esa respuesta.",
         "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración.",
         "businessOpen": "Business is open",
-        "businessClosed": "Business is closed"
+        "businessClosed": "Business is closed",
+        "teamLabel": "Team",
+        "selectTeam": "Choose a team",
+        "noTeams": "No teams yet (Settings → Teams)"
       },
       "preview": {
         "noText": "sin texto aún",
@@ -1720,7 +1733,9 @@
         "uploadFailed": "Error al subir.",
         "fileTooLarge": "El archivo pesa {size} MB; el límite es 16 MB.",
         "defaultOptionTitle": "Opción",
-        "optionN": "Opción {n}"
+        "optionN": "Opción {n}",
+        "handoffTeam": "Hand to team",
+        "handoffNoTeam": "No team"
       },
       "categories": {
         "messaging": "Mensajería",
@@ -2356,7 +2371,8 @@
       "ads": "Anuncios y conversiones",
       "integrations": "Webhooks & Zapier",
       "crm": "Sincronización CRM",
-      "audit": "Registro de auditoría"
+      "audit": "Registro de auditoría",
+      "teams": "Teams & routing"
     },
     "groups": {
       "account": "Cuenta",
@@ -3038,6 +3054,57 @@
       "assignLabel": "Role",
       "standard": "Standard {role}",
       "assigned": "Role updated."
+    },
+    "teams": {
+      "title": "Teams & routing",
+      "description": "Group agents into teams (Sales, Support…). New chats go to a team and are assigned automatically by its rule.",
+      "notInPlan": "Teams are not included in your plan. Ask Telesure to upgrade to Growth or Enterprise.",
+      "adminsOnly": "Only owners and admins can change teams.",
+      "empty": "No teams yet.",
+      "add": "Add team",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save team",
+      "cancel": "Cancel",
+      "saved": "Saved",
+      "saveFailed": "Could not save. Try again.",
+      "confirmDelete": "Delete the team \"{name}\"? Its chats keep their agent.",
+      "namePlaceholder": "Team name, e.g. Sales",
+      "routingLabel": "Assign by",
+      "routing": {
+        "least_busy": "Least busy",
+        "round_robin": "Round robin",
+        "manual": "Manual (team queue)"
+      },
+      "routingHelp": {
+        "least_busy": "Each new chat goes to the member with the fewest open chats.",
+        "round_robin": "New chats go to members in turn.",
+        "manual": "Chats wait in the team queue until someone claims them."
+      },
+      "onlineOnly": "Only online agents",
+      "onlineOnlyShort": "online only",
+      "capLabel": "Max open chats per agent",
+      "capNone": "No limit",
+      "capShort": "max {count} each",
+      "members": "Members",
+      "noMembers": "no members",
+      "unknownPerson": "Unknown",
+      "hours": "Working hours:",
+      "anyTime": "any time",
+      "days": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "defaultsTitle": "Where new chats go",
+      "defaultsDescription": "A new chat joins its WhatsApp number's team, else the workspace team. Chats with no team are assigned as before.",
+      "workspaceDefault": "Workspace team",
+      "noTeam": "No team",
+      "useWorkspaceDefault": "Use workspace team"
     }
   },
   "SignupPage": {
@@ -3530,7 +3597,8 @@
       "scheduleTimezoneInvalid": "Zona horaria desconocida",
       "replyIdRequired": "se requiere al menos un ID de respuesta",
       "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos",
-      "formRequired": "pick a form"
+      "formRequired": "pick a form",
+      "teamRequired": "team is required when mode is \"team\""
     },
     "templates": {
       "nameRequired": "El nombre de la plantilla es obligatorio.",

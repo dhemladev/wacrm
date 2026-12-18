@@ -457,6 +457,26 @@ export function pickRoundRobinAgent(
   return best?.userId ?? null
 }
 
+/** The chat this run is about: the trigger's, else the contact's latest. */
+async function resolveRunConversationId(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: ExecuteArgs,
+): Promise<string | null> {
+  if (typeof args.context.conversation_id === 'string' && args.context.conversation_id) {
+    return args.context.conversation_id
+  }
+  if (!args.contactId) return null
+  const { data } = await db
+    .from('conversations')
+    .select('id')
+    .eq('account_id', args.automation.account_id)
+    .eq('contact_id', args.contactId)
+    .order('last_message_at', { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle()
+  return (data as { id: string } | null)?.id ?? null
+}
+
 async function resolveRoundRobinAgent(accountId: string): Promise<string | null> {
   const db = supabaseAdmin()
   const { data: members, error } = await db
@@ -1120,6 +1140,28 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
     case 'assign_conversation': {
       const cfg = step.step_config as AssignConversationStepConfig
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'assign_conversation' }))
+      if (cfg.mode === 'team') {
+        if (!cfg.team_id) return 'no team chosen'
+        const conversationId = await resolveRunConversationId(db, args)
+        if (!conversationId) return 'no conversation to assign'
+        const { data: current } = await db
+          .from('conversations')
+          .select('team_id, assigned_agent_id')
+          .eq('id', conversationId)
+          .eq('account_id', args.automation.account_id)
+          .maybeSingle()
+        const cur = current as { team_id: string | null; assigned_agent_id: string | null } | null
+        // Already in this team with an agent: nothing to do (also stops
+        // a conversation_assigned automation from looping).
+        if (cur?.team_id === cfg.team_id && cur.assigned_agent_id) return `already in team ${cfg.team_id}`
+        const { transferToTeam } = await import('@/lib/teams/route')
+        const r = await transferToTeam(db, {
+          accountId: args.automation.account_id,
+          conversationId,
+          teamId: cfg.team_id,
+        })
+        return r.agentId ? `team ${cfg.team_id}: assigned to ${r.agentId}` : `team ${cfg.team_id}: queued`
+      }
       let agentId = cfg.agent_id
       if (cfg.mode === 'round_robin') {
         agentId = (await resolveRoundRobinAgent(args.automation.account_id)) ?? undefined
@@ -1461,6 +1503,18 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
     }
     case 'time_of_day':
       return isWithinTimeWindow(cfg.operand, new Date(), cfg.timezone)
+    case 'team': {
+      if (!cfg.operand) return false
+      const conversationId = await resolveRunConversationId(db, args)
+      if (!conversationId) return false
+      const { data } = await db
+        .from('conversations')
+        .select('team_id')
+        .eq('id', conversationId)
+        .eq('account_id', args.automation.account_id)
+        .maybeSingle()
+      return (data as { team_id?: string | null } | null)?.team_id === cfg.operand
+    }
     case 'business_hours': {
       // Telesure R5: no hours set up counts as always open.
       const { loadSupportSettings } = await import('@/lib/support/settings')

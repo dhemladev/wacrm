@@ -4,6 +4,7 @@ import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } fr
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePresence } from "@/hooks/use-presence";
+import { useTeams } from "@/hooks/use-teams";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ import {
   MessageSquare,
   ChevronDown,
   UserPlus,
+  Users,
   Check,
   Clock,
   ArrowLeft,
@@ -97,6 +99,8 @@ interface MessageThreadProps {
     conversationId: string,
     assignedAgentId: string | null,
   ) => void;
+  /** Telesure R6: the chat moved to a team (and maybe got an agent). */
+  onTeamChange?: (conversationId: string, teamId: string, assignedAgentId: string | null) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -183,6 +187,7 @@ export function MessageThread({
   onUpdateMessage,
   onStatusChange,
   onAssignChange,
+  onTeamChange,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -196,6 +201,7 @@ export function MessageThread({
 
   const { user } = useAuth();
   const { getPresence, getRow, now } = usePresence();
+  const { teams } = useTeams();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
@@ -979,6 +985,23 @@ export function MessageThread({
     [conversation, onAssignChange, t],
   );
 
+  // Telesure R6: move the chat to a team; its rule picks the agent.
+  const handleTeamTransfer = async (teamId: string) => {
+    if (!conversation) return;
+    const res = await fetch(`/api/conversations/${conversation.id}/team`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ team_id: teamId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(data.error || t("teamTransferFailed"));
+      return;
+    }
+    toast.success(data.assigned_agent_id ? t("teamTransferred") : t("teamQueued"));
+    onTeamChange?.(conversation.id, teamId, data.assigned_agent_id ?? null);
+  };
+
   // Empty state — same WhatsApp-style doodle background as the active
   // thread below, so swapping between empty/selected doesn't change the
   // pattern under the user's eye.
@@ -1132,6 +1155,51 @@ export function MessageThread({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Telesure R6: claim from the team queue */}
+          {!assignedAgentId && conversation.team_id && user?.id && (
+            <button
+              type="button"
+              onClick={() => void handleAssignChange(user.id)}
+              className="inline-flex h-7 items-center rounded-md bg-primary/10 px-2 text-xs font-medium text-primary hover:bg-primary/20"
+            >
+              {t("claim")}
+            </button>
+          )}
+
+          {/* Telesure R6: transfer to team */}
+          {teams.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  conversation.team_id ? "text-primary" : "text-muted-foreground"
+                )}
+                title={t("transferToTeam")}
+              >
+                <Users className="h-3 w-3" />
+                <span className="hidden max-w-24 truncate sm:inline">
+                  {teams.find((tm) => tm.id === conversation.team_id)?.name ?? t("team")}
+                </span>
+                <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="border-border bg-popover">
+                <DropdownMenuItem disabled className="text-xs text-muted-foreground">
+                  {t("transferToTeam")}
+                </DropdownMenuItem>
+                {teams.map((tm) => (
+                  <DropdownMenuItem
+                    key={tm.id}
+                    onClick={() => void handleTeamTransfer(tm.id)}
+                    className={cn("text-sm", tm.id === conversation.team_id ? "text-primary" : "text-popover-foreground")}
+                  >
+                    <span className="flex-1">{tm.name}</span>
+                    {tm.id === conversation.team_id && <Check className="ml-2 h-3 w-3" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* Assign dropdown */}
           <DropdownMenu>

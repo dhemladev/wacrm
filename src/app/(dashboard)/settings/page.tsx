@@ -19,6 +19,7 @@ import { IntegrationsSettings } from '@/components/settings/integrations-setting
 import { CrmSettings } from '@/components/settings/crm-settings';
 import { CustomRolesCard } from '@/components/settings/custom-roles-card';
 import { AuditLogPanel } from '@/components/settings/audit-log-panel';
+import { TeamsSettings } from '@/components/settings/teams-settings';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
@@ -89,6 +90,7 @@ function SettingsPageInner() {
     integrations: <IntegrationsSettings />,
     crm: <CrmSettings />,
     audit: <AuditLogPanel />,
+    teams: <TeamsSettings />,
     fields: <FieldsAndTagsPanel />,
     inbox: <InboxSettings />,
     deals: <DealsSettings />,

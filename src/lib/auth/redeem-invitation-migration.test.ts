@@ -83,6 +83,9 @@ const tablesWithoutDomainData = new Set([
   "audit_log",
   // Telesure fork (migration 918): WABA move history stays with the workspace.
   "whatsapp_moves",
+  // Telesure fork (migration 919): teams are workspace settings, not data.
+  "teams",
+  "team_members",
 ]);
 
 function accountScopedTables(): Set<string> {

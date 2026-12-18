@@ -593,6 +593,17 @@ function InboxPageInner() {
     [activeConversation]
   );
 
+  const handleTeamChange = useCallback(
+    (conversationId: string, teamId: string, assignedAgentId: string | null) => {
+      const patch = { team_id: teamId, assigned_agent_id: assignedAgentId ?? undefined };
+      setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, ...patch } : c)));
+      if (activeConversation?.id === conversationId) {
+        setActiveConversation((prev) => (prev ? { ...prev, ...patch } : prev));
+      }
+    },
+    [activeConversation]
+  );
+
   const handleAssignChange = useCallback(
     (conversationId: string, assignedAgentId: string | null) => {
       setConversations((prev) =>
@@ -680,6 +691,7 @@ function InboxPageInner() {
             onUpdateMessage={handleUpdateMessage}
             onStatusChange={handleStatusChange}
             onAssignChange={handleAssignChange}
+            onTeamChange={handleTeamChange}
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}

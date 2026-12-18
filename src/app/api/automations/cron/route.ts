@@ -140,5 +140,14 @@ export async function GET(request: Request) {
     console.error('[cron] support jobs failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests })
+  // Telesure R6: give queued team chats to agents who became free.
+  let teamAssigned = 0
+  try {
+    const { runTeamQueueSweep } = await import('@/lib/teams/route')
+    teamAssigned = await runTeamQueueSweep(supabaseAdmin())
+  } catch (err) {
+    console.error('[cron] team queue sweep failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned })
 }

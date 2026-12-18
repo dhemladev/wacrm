@@ -89,6 +89,7 @@ import {
   listTimeZones,
 } from "@/lib/automations/time-of-day"
 import { DEFAULT_SCHEDULE_TIMEZONE } from "@/lib/automations/schedule"
+import { useTeams } from "@/hooks/use-teams"
 
 // ------------------------------------------------------------
 // Types (builder-local — mirror the flattened rows we POST)
@@ -550,6 +551,29 @@ function AgentSelect({
       {value && !selected && (
         <option value={value}>{t("agents.unknown", { id: value })}</option>
       )}
+    </select>
+  )
+}
+
+/** Telesure R6: team picker (assign step, team condition). */
+function TeamSelect({
+  value,
+  onChange,
+  t,
+}: {
+  value: string
+  onChange: (v: string) => void
+  t: ReturnType<typeof useTranslations>
+}) {
+  const { teams } = useTeams()
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+      <option value="">{teams.length === 0 ? t("config.noTeams") : t("config.selectTeam")}</option>
+      {teams.map((tm) => (
+        <option key={tm.id} value={tm.id}>
+          {tm.name}
+        </option>
+      ))}
     </select>
   )
 }
@@ -1589,8 +1613,14 @@ function ConditionEditor({
           <option value="message_content">{t("config.subjects.message_content")}</option>
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
           <option value="business_hours">{t("config.subjects.business_hours")}</option>
+          <option value="team">{t("config.subjects.team")}</option>
         </select>
       </FieldBlock>
+      {subject === "team" && (
+        <FieldBlock label={t("config.teamLabel")}>
+          <TeamSelect value={(cfg.operand as string) ?? ""} onChange={(v) => set({ operand: v })} t={t} />
+        </FieldBlock>
+      )}
       {subject === "business_hours" && (
         <FieldBlock label={t("config.operandLabel")}>
           <select
@@ -1603,7 +1633,7 @@ function ConditionEditor({
           </select>
         </FieldBlock>
       )}
-      {subject !== "message_content" && subject !== "business_hours" && (
+      {subject !== "message_content" && subject !== "business_hours" && subject !== "team" && (
         <FieldBlock label={t("config.operandLabel")}>
           <Input
             placeholder={
@@ -1771,8 +1801,14 @@ function StepEditor({
             >
               <option value="round_robin">{t("config.modes.round_robin")}</option>
               <option value="specific">{t("config.modes.specific")}</option>
+              <option value="team">{t("config.modes.team")}</option>
             </select>
           </FieldBlock>
+          {cfg.mode === "team" && (
+            <FieldBlock label={t("config.teamLabel")}>
+              <TeamSelect value={(cfg.team_id as string) ?? ""} onChange={(v) => set({ team_id: v })} t={t} />
+            </FieldBlock>
+          )}
           {cfg.mode === "specific" && (
             <FieldBlock label={t("config.agentLabel")}>
               <AgentSelect
@@ -1934,7 +1970,7 @@ function previewFor(
     }
     case "condition": {
       const subject = String(step.step_config.subject ?? "?")
-      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "business_hours"].includes(subject)
+      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "business_hours", "team"].includes(subject)
         ? t(`config.subjects.${subject}`)
         : subject
       return t("preview.when", { subject: label })

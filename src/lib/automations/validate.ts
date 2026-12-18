@@ -97,6 +97,9 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
           message: t('agentRequired'),
         })
       }
+      if (c.mode === 'team' && !nonEmpty(c.team_id)) {
+        issues.push({ path: `${path}.team_id`, message: t('teamRequired') })
+      }
       break
     case 'update_contact_field':
       if (!nonEmpty(c.field)) {

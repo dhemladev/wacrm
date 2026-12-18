@@ -105,6 +105,8 @@ export interface HandoffNodeConfig {
    * node fires. Leave unset to flip the status without assignment.
    */
   assign_to?: string;
+  /** Telesure R6: team to hand the chat to (assigned by the team's rule). */
+  assign_team?: string;
 }
 
 /**

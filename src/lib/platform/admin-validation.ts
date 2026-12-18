@@ -28,6 +28,7 @@ export const FEATURE_KEYS = [
   'flows',
   'ai',
   'api',
+  'teams',
 ] as const;
 export const LIMIT_KEYS = ['max_agents', 'max_contacts', 'max_numbers'] as const;
 export const RATE_CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;

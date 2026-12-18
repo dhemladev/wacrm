@@ -498,7 +498,7 @@ async function executeHandoff(
   run: FlowRunRow,
   node: FlowNodeRow,
 ): Promise<void> {
-  const cfg = node.config as { assign_to?: string; note?: string };
+  const cfg = node.config as { assign_to?: string; assign_team?: string; note?: string };
   const convUpdate: Record<string, unknown> = {
     status: "pending",
     updated_at: new Date().toISOString(),
@@ -510,9 +510,25 @@ async function executeHandoff(
       .update(convUpdate)
       .eq("id", run.conversation_id);
   }
+  let teamAgent: string | null = null;
+  if (cfg.assign_team && !cfg.assign_to && run.conversation_id) {
+    try {
+      const { transferToTeam } = await import("@/lib/teams/route");
+      teamAgent = (
+        await transferToTeam(db, {
+          accountId: run.account_id,
+          conversationId: run.conversation_id,
+          teamId: cfg.assign_team,
+        })
+      ).agentId;
+    } catch (err) {
+      console.error("[flows] team hand-off failed:", err);
+    }
+  }
   await logEvent(db, run.id, "handoff", node.node_key, {
     note: cfg.note ?? null,
-    assigned_to: cfg.assign_to ?? null,
+    assigned_to: cfg.assign_to ?? teamAgent,
+    team_id: cfg.assign_team ?? null,
   });
   await endRun(db, run.id, "handed_off", "handoff_node");
 }
