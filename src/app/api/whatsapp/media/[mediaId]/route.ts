@@ -43,6 +43,7 @@ export async function GET(
       .from('whatsapp_config')
       .select('*')
       .eq('account_id', accountId)
+      .eq('is_default', true)
       .single()
 
     if (configError || !config) {

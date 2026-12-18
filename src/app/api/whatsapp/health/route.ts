@@ -32,6 +32,7 @@ export async function GET() {
       .from('whatsapp_config')
       .select('phone_number_id, access_token, status')
       .eq('account_id', accountId)
+      .eq('is_default', true)
       .maybeSingle()
 
     if (!config || config.status !== 'connected' || !config.phone_number_id) {

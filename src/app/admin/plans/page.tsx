@@ -41,7 +41,7 @@ export default async function AdminPlansPage() {
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {formatInrPaise(p.price_monthly_paise)} / month · {formatInrPaise(p.price_yearly_paise)} / year ·{' '}
-                  {p.limits?.max_agents ?? 'Unlimited'} users · {p.limits?.max_contacts?.toLocaleString('en-IN') ?? 'Unlimited'} contacts
+                  {p.limits?.max_agents ?? 'Unlimited'} users · {p.limits?.max_contacts?.toLocaleString('en-IN') ?? 'Unlimited'} contacts · {p.limits?.max_numbers ?? 'Unlimited'} numbers
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {Object.entries(FEATURE_LABELS)

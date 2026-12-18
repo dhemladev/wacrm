@@ -10,6 +10,7 @@ import {
 } from '@/lib/whatsapp/meta-api'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadSendConfig } from '@/lib/whatsapp/numbers'
 import {
   persistBotMessage,
   resolveEngineRecipient,
@@ -32,13 +33,11 @@ const t = getT('LibErrors')
 export async function loadAccountMetaCredentials(
   db: ReturnType<typeof supabaseAdmin>,
   accountId: string,
+  conversationId?: string | null,
 ): Promise<{ phoneNumberId: string; accessToken: string }> {
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('phone_number_id, access_token')
-    .eq('account_id', accountId)
-    .single()
-  if (configErr || !config) {
+  // Telesure R5: the chat's own number, else the main number.
+  const config = await loadSendConfig(db, accountId, { conversationId }, 'phone_number_id, access_token')
+  if (!config) {
     throw new Error(t('send.notConfigured'))
   }
   return {
@@ -69,7 +68,7 @@ async function engineSendBase(
 
   const recipient = await resolveEngineRecipient(db, args)
 
-  const creds = await loadAccountMetaCredentials(db, args.accountId)
+  const creds = await loadAccountMetaCredentials(db, args.accountId, args.conversationId)
 
   const waMessageId = await sendWithPhoneVariants(
     db,

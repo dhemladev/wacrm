@@ -5,9 +5,11 @@ export function contactTemplateSendBody(
   contactId: string,
   template: Pick<MessageTemplate, "name" | "language">,
   values: TemplateSendValues,
+  numberId?: string | null,
 ) {
   return {
     contact_id: contactId,
+    ...(numberId ? { whatsapp_config_id: numberId } : {}),
     message_type: "template",
     template_name: template.name,
     template_language: template.language,
@@ -29,11 +31,12 @@ export async function sendContactTemplate(
   template: Pick<MessageTemplate, "name" | "language">,
   values: TemplateSendValues,
   fetchImpl: typeof fetch = fetch,
+  numberId?: string | null,
 ): Promise<ContactTemplateSendResult> {
   const res = await fetchImpl("/api/whatsapp/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(contactTemplateSendBody(contactId, template, values)),
+    body: JSON.stringify(contactTemplateSendBody(contactId, template, values, numberId)),
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {

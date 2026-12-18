@@ -70,6 +70,7 @@ export async function wabaCredentials(accountId: string): Promise<{ wabaId: stri
     .from('whatsapp_config')
     .select('waba_id, access_token')
     .eq('account_id', accountId)
+    .eq('is_default', true)
     .maybeSingle();
   if (!data?.waba_id || !data.access_token) {
     throw new FormInputError('Connect WhatsApp in Settings first: publishing a form needs your WhatsApp Business Account.');

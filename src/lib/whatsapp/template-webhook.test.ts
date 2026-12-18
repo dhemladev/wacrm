@@ -46,10 +46,12 @@ function makeSupabaseStub(
             return {
               eq(column: string, value: unknown) {
                 entry.filter = { column, value };
-                return Promise.resolve({
+                const result = Promise.resolve({
                   data: opts.configRows ?? [],
                   error: null,
                 });
+                // Telesure R5 adds .eq('is_default', true) after the WABA filter.
+                return Object.assign(result, { eq: () => result });
               },
             };
           },

@@ -449,7 +449,10 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
           // Default ON: the column is NOT NULL DEFAULT TRUE, but a row
           // read before migration 039 lands would have it undefined,
           // and losing attachments is the failure mode worth avoiding.
-          config.mirror_inbound_media !== false
+          config.mirror_inbound_media !== false,
+          // Telesure R5: the number the customer wrote to; each number
+          // keeps its own chat thread.
+          config.id
         )
       }
     }
@@ -713,7 +716,8 @@ async function processMessage(
   accessToken: string,
   // Per-account opt-out for the inbound-media mirror (migration 039).
   // See parseMessageContent for what it turns off.
-  mirrorMedia: boolean
+  mirrorMedia: boolean,
+  configId: string | null = null
 ) {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
@@ -751,7 +755,8 @@ async function processMessage(
   const convResult = await findOrCreateConversation(
     accountId,
     configOwnerUserId,
-    contactRecord.id
+    contactRecord.id,
+    configId
   )
   if (!convResult) return
   const conversation = convResult.conversation
@@ -1609,7 +1614,11 @@ async function findOrCreateConversation(
   accountId: string,
   configOwnerUserId: string,
   contactId: string,
+  configId: string | null,
 ) {
+  // Telesure R5: one thread per contact per number.
+  const forNumber = <Q extends { eq: (c: string, v: string) => Q; is: (c: string, v: null) => Q }>(q: Q): Q =>
+    configId ? q.eq('whatsapp_config_id', configId) : q.is('whatsapp_config_id', null)
   // Look for an existing conversation in this account, oldest-first.
   //
   // We deliberately do NOT use `.single()` here. `.single()` errors on
@@ -1623,11 +1632,13 @@ async function findOrCreateConversation(
   // Ordering oldest-first and taking one row makes the lookup resolve to
   // the same canonical survivor the dedup migration (036) keeps, so any
   // pre-existing duplicates converge instead of compounding.
-  const { data: existingRows, error: findError } = await supabaseAdmin()
-    .from('conversations')
-    .select('*')
-    .eq('account_id', accountId)
-    .eq('contact_id', contactId)
+  const { data: existingRows, error: findError } = await forNumber(
+    supabaseAdmin()
+      .from('conversations')
+      .select('*')
+      .eq('account_id', accountId)
+      .eq('contact_id', contactId)
+  )
     .order('created_at', { ascending: true })
     .limit(1)
 
@@ -1648,6 +1659,7 @@ async function findOrCreateConversation(
       account_id: accountId,
       user_id: configOwnerUserId,
       contact_id: contactId,
+      whatsapp_config_id: configId,
     })
     .select()
     .single()
@@ -1658,11 +1670,13 @@ async function findOrCreateConversation(
     // (migration 036) rejected the duplicate. Re-resolve the winning
     // row instead of dropping the message — mirrors findOrCreateContact.
     if (isUniqueViolation(createError)) {
-      const { data: raced } = await supabaseAdmin()
-        .from('conversations')
-        .select('*')
-        .eq('account_id', accountId)
-        .eq('contact_id', contactId)
+      const { data: raced } = await forNumber(
+        supabaseAdmin()
+          .from('conversations')
+          .select('*')
+          .eq('account_id', accountId)
+          .eq('contact_id', contactId)
+      )
         .order('created_at', { ascending: true })
         .limit(1)
       if (raced && raced.length > 0) {

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useWhatsAppNumbers } from '@/hooks/use-whatsapp-numbers';
+import { NumberSelect } from '@/components/whatsapp/number-select';
 import { countAudience, type AudienceConfig } from '@/lib/broadcast-audience';
 import { phoneCountryOptions } from '@/lib/contacts/phone-country';
 import { createClient } from '@/lib/supabase/client';
@@ -43,6 +45,9 @@ interface Step4Props {
   onBack: () => void;
   isProcessing: boolean;
   progress: number;
+  /** Telesure R5: number to send from (null = main number). */
+  numberId?: string | null;
+  onNumberChange?: (id: string | null) => void;
 }
 
 export function Step4ScheduleSend({
@@ -55,7 +60,10 @@ export function Step4ScheduleSend({
   onBack,
   isProcessing,
   progress,
+  numberId = null,
+  onNumberChange,
 }: Step4Props) {
+  const { numbers } = useWhatsAppNumbers();
   const t = useTranslations('Broadcasts.wizard');
   const locale = useLocale();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -131,6 +139,8 @@ export function Step4ScheduleSend({
           className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
         />
       </div>
+
+      {onNumberChange && <NumberSelect numbers={numbers} value={numberId} onChange={onNumberChange} />}
 
       {/* Summary Card */}
       <div className="rounded-xl border border-border bg-card/50 p-4 space-y-3">

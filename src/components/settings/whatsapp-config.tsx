@@ -25,6 +25,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 import { MarketingMessagesCard } from './marketing-messages-card';
+import { NumbersCard } from './numbers-card';
 import {
   Accordion,
   AccordionItem,
@@ -154,6 +155,7 @@ export function WhatsAppConfig() {
         .from('whatsapp_config')
         .select('*')
         .eq('account_id', acctId)
+        .eq('is_default', true)
         .maybeSingle();
 
       if (error) {
@@ -740,6 +742,7 @@ export function WhatsAppConfig() {
           </Alert>
         )}
 
+        {config?.status === 'connected' && <NumbersCard />}
         {config?.status === 'connected' && <MarketingMessagesCard />}
 
         {/* API Credentials */}

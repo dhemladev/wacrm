@@ -44,6 +44,8 @@ export interface ClientSummary {
   members: number;
   whatsapp_number_id: string | null;
   whatsapp_status: string | null;
+  /** Telesure R5: every connected number (main first is not guaranteed). */
+  whatsapp_numbers: { label: string | null; phone: string; status: string | null; is_default: boolean }[];
   subscription: SubscriptionRow | null;
   effective_status: EffectiveStatus;
 }
@@ -103,7 +105,7 @@ export async function listClients(): Promise<ClientSummary[]> {
     db.from('accounts').select('id, name, owner_user_id, created_at').order('created_at', { ascending: false }),
     db.from('account_subscriptions').select('*'),
     db.from('profiles').select('user_id, account_id, full_name, email'),
-    db.from('whatsapp_config').select('account_id, phone_number_id, status'),
+    db.from('whatsapp_config').select('account_id, phone_number_id, status, is_default, label, display_phone'),
   ]);
   const accountRows = must(accounts, 'Loading accounts') as {
     id: string;
@@ -122,10 +124,20 @@ export async function listClients(): Promise<ClientSummary[]> {
     account_id: string;
     phone_number_id: string;
     status: string | null;
+    is_default: boolean | null;
+    label: string | null;
+    display_phone: string | null;
   }[];
 
   const subBy = new Map(subRows.map((s) => [s.account_id, s]));
-  const cfgBy = new Map(configRows.map((c) => [c.account_id, c]));
+  // Telesure R5: the main number drives the status; all numbers are listed.
+  const cfgBy = new Map(configRows.filter((c) => c.is_default !== false).map((c) => [c.account_id, c]));
+  const numbersBy = new Map<string, { label: string | null; phone: string; status: string | null; is_default: boolean }[]>();
+  for (const c of configRows) {
+    const list = numbersBy.get(c.account_id) ?? [];
+    list.push({ label: c.label, phone: c.display_phone || c.phone_number_id, status: c.status, is_default: c.is_default !== false });
+    numbersBy.set(c.account_id, list);
+  }
   const membersBy = new Map<string, number>();
   for (const p of profileRows) {
     if (p.account_id) membersBy.set(p.account_id, (membersBy.get(p.account_id) ?? 0) + 1);
@@ -150,6 +162,7 @@ export async function listClients(): Promise<ClientSummary[]> {
           members: membersBy.get(a.id) ?? 0,
           whatsapp_number_id: cfg?.phone_number_id ?? null,
           whatsapp_status: cfg?.status ?? null,
+          whatsapp_numbers: numbersBy.get(a.id) ?? [],
           subscription: sub,
           effective_status: effectiveStatus(sub),
         };

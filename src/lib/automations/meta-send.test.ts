@@ -25,6 +25,9 @@ vi.mock('./admin-client', () => ({
             return { data: { id: 'ct-1', phone: '15551234567', wa_user_id: null }, error: null }
           }
           if (table === 'conversations') return { data: { id: 'cv-1' }, error: null }
+          if (table === 'whatsapp_config') {
+            return { data: { phone_number_id: 'pn-1', access_token: 'token' }, error: null }
+          }
           return { data: null, error: null }
         },
         single: async () => {

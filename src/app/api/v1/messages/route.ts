@@ -105,7 +105,8 @@ export async function POST(request: Request) {
       ctx.supabase,
       ctx.accountId,
       to,
-      typeof body.name === 'string' ? body.name : null
+      typeof body.name === 'string' ? body.name : null,
+      typeof body.from_number_id === 'string' ? body.from_number_id : null
     );
 
     if (resolved.conversationCreated) {

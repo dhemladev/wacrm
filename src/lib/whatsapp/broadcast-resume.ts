@@ -22,6 +22,7 @@ import { BroadcastError, type BroadcastPlan } from '@/lib/whatsapp/broadcast-cor
 import { DELIVERY_LOCK_STALE_MS } from '@/lib/whatsapp/broadcast-delivery-lease';
 import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { loadSendConfig } from '@/lib/whatsapp/numbers';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
 import { storedHeaderMediaUrl } from '@/lib/whatsapp/broadcast-keys';
@@ -148,7 +149,7 @@ export async function planBroadcastResume(
   const perPass = Math.max(1, Math.min(maxRecipients, RESUME_MAX_PER_REQUEST));
   const { data: broadcast, error: bcError } = await db
     .from('broadcasts')
-    .select('id, template_name, template_language, template_variables')
+    .select('id, template_name, template_language, template_variables, whatsapp_config_id')
     .eq('id', broadcastId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -229,12 +230,11 @@ export async function planBroadcastResume(
     );
   }
 
-  const { data: config, error: configError } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
-  if (configError || !config) {
+  // Telesure R5: the broadcast's own number, else the main number.
+  const config = await loadSendConfig(db, accountId, {
+    configId: (broadcast as { whatsapp_config_id?: string | null }).whatsapp_config_id ?? null,
+  });
+  if (!config) {
     throw new BroadcastError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',

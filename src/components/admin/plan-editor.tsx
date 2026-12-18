@@ -51,6 +51,7 @@ export function PlanEditor({ plan, isNew = false }: { plan?: PlanEditorValue; is
   const [features, setFeatures] = useState<Record<string, boolean>>(plan?.features ?? {});
   const [maxAgents, setMaxAgents] = useState(plan?.limits?.max_agents?.toString() ?? '');
   const [maxContacts, setMaxContacts] = useState(plan?.limits?.max_contacts?.toString() ?? '');
+  const [maxNumbers, setMaxNumbers] = useState(plan?.limits?.max_numbers?.toString() ?? '');
   const [rates, setRates] = useState<Record<string, Record<string, string>>>(() => {
     const out: Record<string, Record<string, string>> = {};
     for (const r of REGIONS) {
@@ -79,7 +80,7 @@ export function PlanEditor({ plan, isNew = false }: { plan?: PlanEditorValue; is
           price_monthly: monthly,
           price_yearly: yearly,
           features,
-          limits: { max_agents: maxAgents, max_contacts: maxContacts },
+          limits: { max_agents: maxAgents, max_contacts: maxContacts, max_numbers: maxNumbers },
           rate_card: rates,
           is_active: isActive,
           sort_order: sortOrder,
@@ -163,6 +164,16 @@ export function PlanEditor({ plan, isNew = false }: { plan?: PlanEditorValue; is
             inputMode="numeric"
             value={maxContacts}
             onChange={(e) => setMaxContacts(e.target.value)}
+            placeholder="Unlimited"
+            className="bg-muted"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Max WhatsApp numbers</Label>
+          <Input
+            inputMode="numeric"
+            value={maxNumbers}
+            onChange={(e) => setMaxNumbers(e.target.value)}
             placeholder="Unlimited"
             className="bg-muted"
           />

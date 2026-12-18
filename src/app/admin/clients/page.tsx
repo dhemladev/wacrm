@@ -76,7 +76,11 @@ export default async function AdminClientsPage() {
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{formatDate(c.subscription?.period_end)}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {c.whatsapp_number_id ? 'Connected' : 'Not connected'}
+                  {c.whatsapp_number_id
+                    ? c.whatsapp_numbers.length > 1
+                      ? `Connected · ${c.whatsapp_numbers.length} numbers`
+                      : 'Connected'
+                    : 'Not connected'}
                 </TableCell>
                 <TableCell className="text-right text-sm">{c.members}</TableCell>
               </TableRow>

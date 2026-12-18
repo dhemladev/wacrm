@@ -8,6 +8,7 @@
 
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { loadSendConfig } from '@/lib/whatsapp/numbers';
 import { sendFlowMessage } from '@/lib/whatsapp/meta-api';
 import {
   persistBotMessage,
@@ -43,11 +44,8 @@ export async function sendForm(args: SendFormArgs): Promise<{ whatsapp_message_i
   }
 
   const recipient = await resolveEngineRecipient(db, args);
-  const { data: config } = await db
-    .from('whatsapp_config')
-    .select('phone_number_id, access_token')
-    .eq('account_id', args.accountId)
-    .maybeSingle();
+  // Telesure R5: send from the number this chat belongs to.
+  const config = await loadSendConfig(db, args.accountId, { conversationId: args.conversationId }, 'phone_number_id, access_token');
   if (!config?.phone_number_id || !config.access_token) {
     throw new FormSendError('WhatsApp is not connected for this account.');
   }

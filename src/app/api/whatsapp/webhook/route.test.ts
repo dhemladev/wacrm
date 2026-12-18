@@ -92,20 +92,21 @@ vi.mock('@supabase/supabase-js', () => ({
               return chain
             },
           }
-        case 'conversations':
-          // findOrCreateConversation: select().eq().eq().order().limit()
+        case 'conversations': {
+          // findOrCreateConversation: select().eq().eq().eq(number).order().limit()
+          const ordered = {
+            order: () => ({
+              limit: () =>
+                Promise.resolve({
+                  data: [h.state.conversation],
+                  error: null,
+                }),
+            }),
+          }
           return {
             select: () => ({
               eq: () => ({
-                eq: () => ({
-                  order: () => ({
-                    limit: () =>
-                      Promise.resolve({
-                        data: [h.state.conversation],
-                        error: null,
-                      }),
-                  }),
-                }),
+                eq: () => ({ ...ordered, eq: () => ordered, is: () => ordered }),
               }),
             }),
             update: () => ({
@@ -124,6 +125,7 @@ vi.mock('@supabase/supabase-js', () => ({
               }),
             }),
           }
+        }
         case 'broadcast_recipients':
           return {
             select: () => ({

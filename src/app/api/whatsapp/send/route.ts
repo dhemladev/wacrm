@@ -12,6 +12,7 @@ import {
   SendMessageError,
 } from '@/lib/whatsapp/send-message'
 import { isUniqueViolation } from '@/lib/contacts/dedupe'
+import { resolveNumberId } from '@/lib/whatsapp/numbers'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -62,6 +63,8 @@ export async function POST(request: Request) {
       template_message_params,
       interactive_payload,
       reply_to_message_id,
+      // Telesure R5: number to start a new chat from (default: main number).
+      whatsapp_config_id,
     } = body
 
     if ((!conversationIdInput && !contact_id) || !message_type) {
@@ -134,7 +137,12 @@ export async function POST(request: Request) {
         supabase,
         accountId,
         userId,
-        contact_id
+        contact_id,
+        await resolveNumberId(
+          supabase,
+          accountId,
+          typeof whatsapp_config_id === 'string' ? whatsapp_config_id : null,
+        )
       )
       if (!resolved) {
         return NextResponse.json(
@@ -209,14 +217,16 @@ async function findOrCreateConversation(
   accountId: string,
   userId: string,
   contactId: string,
+  numberId: string | null,
 ): Promise<string | null> {
   const findExisting = async () => {
-    const { data } = await supabase
+    let q = supabase
       .from('conversations')
       .select('id')
       .eq('account_id', accountId)
       .eq('contact_id', contactId)
-      .maybeSingle()
+    q = numberId ? q.eq('whatsapp_config_id', numberId) : q.is('whatsapp_config_id', null)
+    const { data } = await q.maybeSingle()
     return data?.id ?? null
   }
 
@@ -229,6 +239,7 @@ async function findOrCreateConversation(
       account_id: accountId,
       user_id: userId,
       contact_id: contactId,
+      whatsapp_config_id: numberId,
     })
     .select('id')
     .single()

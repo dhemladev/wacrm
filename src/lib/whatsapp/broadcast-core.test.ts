@@ -61,17 +61,16 @@ function makeDb(rpcResult: { data: unknown; error: unknown }) {
   const database = {
     from(table: string) {
       if (table === 'whatsapp_config') {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: () =>
-                Promise.resolve({
-                  data: { phone_number_id: 'pn-1', access_token: 'enc' },
-                  error: null,
-                }),
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: () =>
+            Promise.resolve({
+              data: { id: 'cfg-1', phone_number_id: 'pn-1', access_token: 'enc' },
+              error: null,
             }),
-          }),
         };
+        return chain;
       }
       if (table === 'message_templates') {
         const chain: Record<string, unknown> = {
@@ -82,14 +81,18 @@ function makeDb(rpcResult: { data: unknown; error: unknown }) {
         return chain;
       }
       if (table === 'broadcasts' || table === 'broadcast_recipients') {
-        calls.usedDirectInsert++;
+        // Telesure R5: recording the send-from number on the created row is fine.
+        const tagNumber = { update: () => ({ eq: () => Promise.resolve({ error: null }) }) };
         return {
-          insert: () => ({
-            select: () => ({
-              single: () =>
-                Promise.resolve({ data: { id: 'orphan' }, error: null }),
-            }),
-          }),
+          ...tagNumber,
+          get insert() {
+            calls.usedDirectInsert++;
+            return () => ({
+              select: () => ({
+                single: () => Promise.resolve({ data: { id: 'orphan' }, error: null }),
+              }),
+            });
+          },
         };
       }
       throw new Error(`unexpected table: ${table}`);

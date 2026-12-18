@@ -237,7 +237,8 @@ function sendPathDb(
           if (table === 'conversations') captured.conversation = row;
           return builder;
         },
-        maybeSingle: async () => ({ data: null, error: null }),
+        maybeSingle: async () =>
+          table === 'whatsapp_config' ? { data: config, error: null } : { data: null, error: null },
         single: async () => {
           if (table === 'conversations') {
             return { data: conversation, error: null };

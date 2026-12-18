@@ -315,6 +315,8 @@ async function createStubForUnknownTemplate(p: StubParams): Promise<void> {
     .from('whatsapp_config')
     .select('account_id, user_id')
     .eq('waba_id', wabaId)
+    // Telesure R5: a workspace may have several numbers on one WABA.
+    .eq('is_default', true)
 
   if (configError) {
     console.error(

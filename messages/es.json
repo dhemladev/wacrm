@@ -376,7 +376,8 @@
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
       "unknown": "Desconocido",
-      "newMessage": "Nuevo mensaje"
+      "newMessage": "Nuevo mensaje",
+      "allNumbers": "Todos los números"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -2276,6 +2277,35 @@
         "howItWorks": "WACRM already sends marketing templates to the new route and Meta falls back to the old one until you join, so nothing breaks either way. Utility and authentication templates are not affected.",
         "stale": "Could not reach Meta just now; showing the last known status.",
         "openManager": "Open WhatsApp Manager"
+      },
+      "numbers": {
+        "title": "WhatsApp numbers",
+        "description": "Add more numbers from the same WhatsApp Business Account, for example Sales and Support. Each number keeps its own chats; templates and forms are shared.",
+        "main": "Main",
+        "unnamed": "Unnamed",
+        "connected": "Live",
+        "notLive": "Not live yet",
+        "openChats": "{count, plural, =0 {no open chats} one {# open chat} other {# open chats}}",
+        "rename": "Rename",
+        "renamePrompt": "Name for this number (for example Sales):",
+        "makeMain": "Make main",
+        "confirmMain": "Make this the main number? Templates, forms and new chats without a choice will use it.",
+        "remove": "Remove number",
+        "confirmRemove": "Remove this number? Its chats stay as history ({chats} open). Replies to them will go out from the main number.",
+        "removed": "Number removed.",
+        "addNumber": "Add number",
+        "addHelp": "Add the number to your WhatsApp Business Account in WhatsApp Manager first, then copy its Phone number ID here. The 6-digit two-step PIN registers it for messages.",
+        "phoneIdPlaceholder": "Phone number ID",
+        "labelPlaceholder": "Name, e.g. Support (optional)",
+        "pinPlaceholder": "Two-step PIN (6 digits)",
+        "add": "Add number",
+        "cancel": "Cancel",
+        "added": "Number added.",
+        "addedNotRegistered": "Number added, but registration failed: {reason}",
+        "saved": "Saved.",
+        "failed": "Something went wrong.",
+        "limit": "{used} of {limit} numbers on your plan",
+        "atLimit": "Your plan allows {limit} number(s). Ask Telesure to upgrade for more."
       }
     },
     "sections": {
@@ -3885,6 +3915,12 @@
       "wrongCode": "That code did not work. Try the newest code.",
       "noFactor": "No authenticator is set up for this login. Sign out and contact your admin.",
       "signOut": "Sign out"
+    }
+  },
+  "Common": {
+    "numbers": {
+      "sendFrom": "Send from",
+      "main": "main"
     }
   }
 }

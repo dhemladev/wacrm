@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadSendConfig } from '@/lib/whatsapp/numbers'
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder'
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
 import {
@@ -94,6 +95,7 @@ export async function POST(request: Request) {
       template_name,
       template_language,
       template_params,
+      whatsapp_config_id,
     } = body
 
     // Normalize to a list of {phone, params} regardless of shape.
@@ -125,13 +127,12 @@ export async function POST(request: Request) {
       )
     }
 
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single()
+    // Telesure R5: the "Send from" number, else the main number.
+    const config = await loadSendConfig(supabase, accountId, {
+      configId: typeof whatsapp_config_id === 'string' ? whatsapp_config_id : null,
+    })
 
-    if (configError || !config) {
+    if (!config) {
       return NextResponse.json(
         {
           error:

@@ -63,6 +63,7 @@ function NewBroadcastWizard() {
   >({});
   const [headerMediaUrl, setHeaderMediaUrl] = useState('');
   const [name, setName] = useState('');
+  const [numberId, setNumberId] = useState<string | null>(null);
 
   async function handleSend(scheduledAt?: string) {
     if (!template) return;
@@ -75,6 +76,7 @@ function NewBroadcastWizard() {
         variables,
         headerMediaUrl,
         scheduledAt,
+        whatsappConfigId: numberId,
       });
       if (scheduledAt) {
         toast.success(
@@ -134,6 +136,7 @@ function NewBroadcastWizard() {
       template_language: template.language ?? 'en_US',
       template_variables: variables,
       audience_filter: audienceFilterOf(audience),
+      whatsapp_config_id: numberId,
       status: 'draft',
       total_recipients: 0,
       sent_count: 0,
@@ -248,6 +251,8 @@ function NewBroadcastWizard() {
               onBack={() => setCurrentStep(2)}
               isProcessing={isProcessing}
               progress={progress}
+              numberId={numberId}
+              onNumberChange={setNumberId}
             />
           )}
         </div>

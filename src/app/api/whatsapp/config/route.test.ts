@@ -220,7 +220,8 @@ describe('POST /api/whatsapp/config write path', () => {
     const res = await saveConfig()
 
     expect(res.status).toBe(200)
-    expect(configUpdates).toHaveLength(1)
+    // Main number saved once (Telesure R5 then copies the token to any extra numbers).
+    expect(configUpdates.filter((u) => 'phone_number_id' in u)).toHaveLength(1)
     expect(userClientConfigWrites).toBe(0)
     expect(serviceRoleConfigScopes).toContainEqual(['account_id', 'acct-1'])
   })
@@ -248,7 +249,8 @@ describe('POST /api/whatsapp/config registration state', () => {
       registration_skipped: true,
     })
     expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
-    expect(configUpdates).toHaveLength(1)
+    // Main number saved once (Telesure R5 then copies the token to any extra numbers).
+    expect(configUpdates.filter((u) => 'phone_number_id' in u)).toHaveLength(1)
     expect(configUpdates[0]).toMatchObject({
       phone_number_id: '999888777',
       registered_at: null,

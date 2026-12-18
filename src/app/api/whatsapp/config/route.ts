@@ -103,6 +103,7 @@ export async function GET() {
       .from('whatsapp_config')
       .select('phone_number_id, waba_id, access_token, status')
       .eq('account_id', accountId)
+      .eq('is_default', true)
       .maybeSingle()
 
     if (configError) {
@@ -361,6 +362,7 @@ export async function POST(request: Request) {
       .from('whatsapp_config')
       .select('id, registered_at, phone_number_id, verify_token')
       .eq('account_id', accountId)
+      .eq('is_default', true)
       .maybeSingle()
 
     // Encrypt sensitive tokens before storing
@@ -482,14 +484,24 @@ export async function POST(request: Request) {
         .from('whatsapp_config')
         .update(baseRow)
         .eq('account_id', accountId)
+        .eq('id', existing.id)
 
       if (updateError) {
         console.error('Error updating whatsapp_config:', updateError)
+        if ((updateError as { hint?: string }).hint === 'numbers_same_waba') {
+          return NextResponse.json({ error: updateError.message }, { status: 400 })
+        }
         return NextResponse.json(
           { error: t('whatsappConfig.updateFailed') },
           { status: 500 }
         )
       }
+      // Telesure R5: extra numbers share the WABA's token.
+      await supabaseAdmin()
+        .from('whatsapp_config')
+        .update({ access_token: encryptedAccessToken, updated_at: new Date().toISOString() })
+        .eq('account_id', accountId)
+        .neq('id', existing.id)
     } else {
       // Insert with both columns: `account_id` is the tenancy key
       // (NOT NULL post-017, UNIQUE so duplicates trip the constraint

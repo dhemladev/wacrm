@@ -20,6 +20,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { loadSendConfig } from '@/lib/whatsapp/numbers';
 import {
   parseInternationalPhone,
   phoneVariants,
@@ -57,6 +58,8 @@ export interface CreateBroadcastParams {
   templateName: string;
   templateLanguage?: string | null;
   recipients: BroadcastRecipientInput[];
+  /** Telesure R5: send from this number (default: the main number). */
+  whatsappConfigId?: string | null;
 }
 
 interface PlannedRecipient {
@@ -120,17 +123,16 @@ export async function createBroadcast(
 
   // Config (fail fast + provides the audit trail owner already resolved
   // by the caller). Meta send needs phone_number_id + decrypted token.
-  const { data: config, error: configError } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
-  if (configError || !config) {
+  const config = await loadSendConfig(db, accountId, { configId: params.whatsappConfigId ?? null });
+  if (!config) {
     throw new BroadcastError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
     );
+  }
+  if (params.whatsappConfigId && config.id !== params.whatsappConfigId) {
+    throw new BroadcastError('bad_request', "'from_number_id' is not a number of this workspace", 400);
   }
   const accessToken = decrypt(config.access_token);
 
@@ -233,6 +235,8 @@ export async function createBroadcast(
   }
 
   const broadcastId = createdRows[0].broadcast_id as string;
+  // Remember the number so a resume sends from the same one.
+  await db.from('broadcasts').update({ whatsapp_config_id: config.id }).eq('id', broadcastId);
 
   // Pair each inserted recipient row back to its phone/params by
   // contact_id — unambiguous now that duplicates are collapsed.

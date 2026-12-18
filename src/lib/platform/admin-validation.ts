@@ -29,7 +29,7 @@ export const FEATURE_KEYS = [
   'ai',
   'api',
 ] as const;
-export const LIMIT_KEYS = ['max_agents', 'max_contacts'] as const;
+export const LIMIT_KEYS = ['max_agents', 'max_contacts', 'max_numbers'] as const;
 export const RATE_CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
 export const RATE_REGIONS = ['IN', 'default'] as const;
 

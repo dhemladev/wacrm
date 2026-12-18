@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { AlertCircle, ChevronRight, Loader2, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useWhatsAppNumbers } from "@/hooks/use-whatsapp-numbers";
+import { NumberSelect } from "@/components/whatsapp/number-select";
 import type { MessageTemplate } from "@/types";
 import {
   findContactConversationId,
@@ -48,6 +50,9 @@ export function NewConversationDialog({
   const { accountId } = useAuth();
 
   const [search, setSearch] = useState("");
+  // Telesure R5: which number the chat starts from (null = main number).
+  const { numbers } = useWhatsAppNumbers();
+  const [numberId, setNumberId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<NewConversationContact[]>([]);
   const [status, setStatus] = useState<ContactsStatus>("loading");
   const [reloadToken, setReloadToken] = useState(0);
@@ -97,6 +102,7 @@ export function NewConversationDialog({
         createClient(),
         accountId,
         contact.id,
+        numbers.length > 1 ? (numberId ?? numbers.find((n) => n.is_default)?.id ?? null) : null,
       );
     } catch (error) {
       console.error("Failed to look up conversation for contact:", error);
@@ -128,7 +134,7 @@ export function NewConversationDialog({
     if (!contact) return;
     const toastId = toast.loading(t("sending"));
     try {
-      const result = await sendContactTemplate(contact.id, template, values);
+      const result = await sendContactTemplate(contact.id, template, values, fetch, numberId);
       if (!result.ok) {
         toast.error(t("sendFailed", { reason: result.reason }), { id: toastId });
         return;
@@ -157,6 +163,8 @@ export function NewConversationDialog({
               {t("description")}
             </DialogDescription>
           </DialogHeader>
+
+          <NumberSelect numbers={numbers} value={numberId} onChange={setNumberId} />
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

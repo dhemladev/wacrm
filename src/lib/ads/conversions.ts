@@ -83,6 +83,7 @@ async function accountCredentials(accountId: string): Promise<{ wabaId: string; 
     .from('whatsapp_config')
     .select('waba_id, access_token')
     .eq('account_id', accountId)
+    .eq('is_default', true)
     .maybeSingle();
   if (!data?.waba_id || !data.access_token) return null;
   return { wabaId: data.waba_id, accessToken: decrypt(data.access_token) };

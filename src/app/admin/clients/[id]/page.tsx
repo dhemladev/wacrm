@@ -41,6 +41,17 @@ export default async function AdminClientPage({ params }: Params) {
           Created {new Date(client.created_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })} ·{' '}
           WhatsApp {client.whatsapp_number_id ? 'connected' : 'not connected'}
         </p>
+        {client.whatsapp_numbers.length > 0 && (
+          <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+            {client.whatsapp_numbers.map((n) => (
+              <li key={n.phone}>
+                {n.label ? `${n.label} · ` : ''}
+                {n.phone}
+                {n.is_default ? ' (main)' : ''} · {n.status ?? 'unknown'}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <ClientEditor

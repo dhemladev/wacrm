@@ -1,5 +1,6 @@
 import { sendTextMessage, sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
+import { loadSendConfig } from '@/lib/whatsapp/numbers'
 import {
   engineSendInteractiveButtons,
   engineSendInteractiveList,
@@ -117,12 +118,9 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
 
   const recipient = await resolveEngineRecipient(db, input)
 
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', input.accountId)
-    .single()
-  if (configErr || !config) {
+  // Telesure R5: send from the number this chat belongs to.
+  const config = await loadSendConfig(db, input.accountId, { conversationId: input.conversationId })
+  if (!config) {
     throw new Error(t('send.notConfigured'))
   }
 

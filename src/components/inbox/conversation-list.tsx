@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { WaitingChip } from "./waiting-chip";
+import { useWhatsAppNumbers } from "@/hooks/use-whatsapp-numbers";
 import { createClient } from "@/lib/supabase/client";
 import {
   CONVERSATION_SELECT,
@@ -175,8 +176,20 @@ export function ConversationList({
     return m;
   }, [tags]);
 
+  // Telesure R5: number filter + badge, only when there is more than one.
+  const { numbers } = useWhatsAppNumbers();
+  const [numberFilter, setNumberFilter] = useState<string | null>(null);
+  const numberNames = useMemo(() => {
+    const m = new Map<string, string>();
+    if (numbers.length > 1) {
+      for (const n of numbers) m.set(n.id, n.label || n.display_phone || n.phone_number_id);
+    }
+    return m;
+  }, [numbers]);
+
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
+    if (numberFilter) result = result.filter((c) => c.whatsapp_config_id === numberFilter);
 
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
@@ -199,7 +212,7 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, numberFilter]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -377,6 +390,37 @@ export function ConversationList({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+
+          {numberNames.size > 1 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  numberFilter ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span className="truncate">{numberFilter ? numberNames.get(numberFilter) : t("allNumbers")}</span>
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-64 w-56 border-border bg-popover">
+                <DropdownMenuItem
+                  onClick={() => setNumberFilter(null)}
+                  className={cn("text-sm", numberFilter === null ? "text-primary" : "text-popover-foreground")}
+                >
+                  {t("allNumbers")}
+                </DropdownMenuItem>
+                {[...numberNames.entries()].map(([id, name]) => (
+                  <DropdownMenuItem
+                    key={id}
+                    onClick={() => setNumberFilter(id)}
+                    className={cn("text-sm", numberFilter === id ? "text-primary" : "text-popover-foreground")}
+                  >
+                    <span className="truncate">{name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
 
         {hasContactFilters && (
@@ -441,6 +485,7 @@ export function ConversationList({
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
                 t={t}
+                numberName={conv.whatsapp_config_id ? numberNames.get(conv.whatsapp_config_id) : undefined}
               />
             ))}
           </div>
@@ -455,6 +500,8 @@ interface ConversationItemProps {
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
+  /** Telesure R5: shown when the workspace has several numbers. */
+  numberName?: string;
 }
 
 function ConversationItem({
@@ -462,6 +509,7 @@ function ConversationItem({
   isActive,
   onSelect,
   t,
+  numberName,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
   const contact = conversation.contact;
@@ -513,6 +561,11 @@ function ConversationItem({
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
+            {numberName && (
+              <span className="max-w-20 truncate rounded bg-muted px-1 text-[10px] text-muted-foreground" title={numberName}>
+                {numberName}
+              </span>
+            )}
             <WaitingChip conversation={conversation} />
             {conversation.unread_count > 0 && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">

@@ -24,6 +24,7 @@ export async function GET() {
       .from('whatsapp_config')
       .select('id, waba_id, access_token, status, mm_api_status, mm_api_checked_at')
       .eq('account_id', accountId)
+      .eq('is_default', true)
       .limit(1)
       .maybeSingle()
 

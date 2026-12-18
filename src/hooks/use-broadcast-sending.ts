@@ -60,6 +60,8 @@ interface BroadcastPayload {
    * cron sends it once due.
    */
   scheduledAt?: string;
+  /** Telesure R5: the number to send from (empty = main number). */
+  whatsappConfigId?: string | null;
 }
 
 export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
@@ -358,6 +360,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             ? { ...payload.variables, [HEADER_MEDIA_URL_KEY]: headerMediaUrl }
             : payload.variables,
           audience_filter: audienceFilterOf(payload.audience),
+          whatsapp_config_id: payload.whatsappConfigId || null,
           status: isScheduled ? 'scheduled' : 'sending',
           scheduled_at: isScheduled ? payload.scheduledAt : null,
           total_recipients: contacts.length,
@@ -509,6 +512,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
                 recipients: apiRecipients,
                 template_name: payload.template.name,
                 template_language: payload.template.language ?? 'en_US',
+                whatsapp_config_id: payload.whatsappConfigId || undefined,
               }),
             });
 
