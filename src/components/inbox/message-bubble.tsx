@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { marketingFailureHint } from "@/lib/whatsapp/marketing-messages";
 import type {
   Message,
   MessageReaction,
@@ -130,6 +131,9 @@ function TemplateHeader({
 }
 
 function failureReason(message: Message): string | null {
+  // Telesure R5: plain words for Marketing Messages API failures.
+  const hint = message.status === "failed" ? marketingFailureHint(message.error_code) : null;
+  if (hint) return hint;
   if (message.status !== "failed" || !message.error_title) return null;
   return message.error_details
     ? `${message.error_title} — ${message.error_details}`

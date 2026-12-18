@@ -21,6 +21,8 @@ const META_API_BASE = metaApiBase()
 
 export interface MetaSendResult {
   messageId: string
+  /** Telesure R5: which endpoint a template went to. */
+  endpoint?: 'messages' | 'marketing_messages'
 }
 
 export interface MetaPhoneInfo {
@@ -396,6 +398,7 @@ async function postToMessagesEndpoint(
   phoneNumberId: string,
   accessToken: string,
   body: Record<string, unknown>,
+  endpoint: 'messages' | 'marketing_messages' = 'messages',
 ): Promise<Response> {
   // Telesure platform gate: pending / suspended / expired accounts can't
   // send. Imported lazily so the browser bundle (a client component
@@ -403,7 +406,7 @@ async function postToMessagesEndpoint(
   const { assertSendingAllowed } = await import('@/lib/platform/send-gate')
   await assertSendingAllowed(phoneNumberId)
 
-  const url = `${META_API_BASE}/${phoneNumberId}/messages`
+  const url = `${META_API_BASE}/${phoneNumberId}/${endpoint}`
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -426,21 +429,25 @@ interface PostMessageArgs {
   type: string
   payload: unknown
   contextMessageId?: string
+  /** Telesure R5: MARKETING templates go to /marketing_messages. */
+  endpoint?: 'messages' | 'marketing_messages'
+  extra?: Record<string, unknown>
 }
 
 /** Wrap `payload` in Meta's message envelope, send it, return the message id. */
 async function postMessage(args: PostMessageArgs): Promise<MetaSendResult> {
-  const { phoneNumberId, accessToken, to, type, payload, contextMessageId } = args
+  const { phoneNumberId, accessToken, to, type, payload, contextMessageId, endpoint = 'messages', extra } = args
   const body: Record<string, unknown> = {
     messaging_product: 'whatsapp',
     ...recipientFields(to),
     type,
     [type]: payload,
+    ...(extra ?? {}),
   }
   if (contextMessageId) body.context = { message_id: contextMessageId }
-  const response = await postToMessagesEndpoint(phoneNumberId, accessToken, body)
+  const response = await postToMessagesEndpoint(phoneNumberId, accessToken, body, endpoint)
   const data = await response.json()
-  return { messageId: data.messages[0].id }
+  return endpoint === 'messages' ? { messageId: data.messages[0].id } : { messageId: data.messages[0].id, endpoint }
 }
 
 export interface SendTextMessageArgs {
@@ -674,14 +681,35 @@ export async function sendTemplateMessage(
     ]
   }
 
-  const result = await postMessage({
-    phoneNumberId,
-    accessToken,
-    to,
-    type: 'template',
-    payload: templatePayload,
-    contextMessageId,
-  })
+  // Telesure R5: MARKETING templates go to the Marketing Messages API
+  // (Cloud API marketing sends stop on 13 Oct 2027). CLOUD_API_FALLBACK
+  // keeps delivery working for businesses that have not accepted the
+  // terms yet. A 131063 from /messages (template recategorised as
+  // marketing by Meta) is retried once on /marketing_messages.
+  const mm = await import('./marketing-messages')
+  const send = (marketing: boolean) =>
+    postMessage({
+      phoneNumberId,
+      accessToken,
+      to,
+      type: 'template',
+      payload: templatePayload,
+      contextMessageId,
+      ...(marketing
+        ? { endpoint: 'marketing_messages' as const, extra: { product_policy: mm.MM_PRODUCT_POLICY } }
+        : {}),
+    })
+  const marketing = mm.isMarketingCategory(template?.category)
+  let result: MetaSendResult
+  try {
+    result = await send(marketing)
+  } catch (err) {
+    if (!marketing && err instanceof MetaApiError && err.code === mm.MM_DISABLED_ON_CLOUD) {
+      result = await send(true)
+    } else {
+      throw err
+    }
+  }
   if (trackedLinks && trackedLinkIds.length > 0) {
     await trackedLinks.attachMessageId(trackedLinkIds, result.messageId)
   }

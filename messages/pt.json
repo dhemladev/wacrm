@@ -2245,7 +2245,19 @@
       "phoneNumberIdNotNumeric": "O Phone Number ID deve conter apenas dígitos. Copie o id numérico em Meta → WhatsApp → Configuração da API, não o número de telefone em si.",
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
-      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la."
+      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "mmApi": {
+        "title": "Marketing Messages API",
+        "description": "Meta's new route for marketing templates, with better delivery and click stats. Meta stops marketing templates on the old route on 13 Oct 2027.",
+        "onboarded": "Your WhatsApp account is on the Marketing Messages API. Marketing templates use it automatically.",
+        "eligible": "Your account can join. Until you accept Meta's terms, marketing templates still go out through the old route.",
+        "notYet": "Not joined yet (Meta status: {status}). Marketing templates still go out through the old route.",
+        "steps": "1. Open WhatsApp Manager for this business.\n2. Go to Overview → Alerts and click \"Accept terms\" for the Marketing Messages API.\n3. Come back here; the status updates within a few minutes.",
+        "deadline": "{days, plural, one {# day} other {# days}} left before Meta stops marketing templates on the old route.",
+        "howItWorks": "WACRM already sends marketing templates to the new route and Meta falls back to the old one until you join, so nothing breaks either way. Utility and authentication templates are not affected.",
+        "stale": "Could not reach Meta just now; showing the last known status.",
+        "openManager": "Open WhatsApp Manager"
+      }
     },
     "sections": {
       "overview": "Visão geral",

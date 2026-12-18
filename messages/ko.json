@@ -2245,7 +2245,19 @@
       "phoneNumberIdNotNumeric": "전화번호 ID는 숫자만 포함해야 합니다. 전화번호가 아닌, Meta → WhatsApp → API 설정에 표시된 숫자 ID를 복사하세요.",
       "wabaIdNotNumeric": "WhatsApp 비즈니스 계정 ID는 숫자만 포함해야 합니다. Meta → WhatsApp → API 설정에서 복사하세요.",
       "wabaSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있어 수신 웹훅을 받을 수 있습니다.",
-      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요."
+      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요.",
+      "mmApi": {
+        "title": "Marketing Messages API",
+        "description": "Meta's new route for marketing templates, with better delivery and click stats. Meta stops marketing templates on the old route on 13 Oct 2027.",
+        "onboarded": "Your WhatsApp account is on the Marketing Messages API. Marketing templates use it automatically.",
+        "eligible": "Your account can join. Until you accept Meta's terms, marketing templates still go out through the old route.",
+        "notYet": "Not joined yet (Meta status: {status}). Marketing templates still go out through the old route.",
+        "steps": "1. Open WhatsApp Manager for this business.\n2. Go to Overview → Alerts and click \"Accept terms\" for the Marketing Messages API.\n3. Come back here; the status updates within a few minutes.",
+        "deadline": "{days, plural, one {# day} other {# days}} left before Meta stops marketing templates on the old route.",
+        "howItWorks": "WACRM already sends marketing templates to the new route and Meta falls back to the old one until you join, so nothing breaks either way. Utility and authentication templates are not affected.",
+        "stale": "Could not reach Meta just now; showing the last known status.",
+        "openManager": "Open WhatsApp Manager"
+      }
     },
     "sections": {
       "overview": "개요",

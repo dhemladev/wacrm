@@ -31,6 +31,8 @@ import {
   type MetaPricing,
 } from '@/lib/platform/pricing'
 import { handleInboundOptKeyword } from '@/lib/contacts/opt-out-inbound'
+import { setContactOptOut } from '@/lib/contacts/opt-out'
+import { MM_USER_STOPPED_MARKETING, sendPathFromPricing } from '@/lib/whatsapp/marketing-messages'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
@@ -358,6 +360,13 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
         continue
       }
 
+      // Telesure R5: the business accepted the Marketing Messages API
+      // terms (account_update / MM_LITE_TERMS_SIGNED).
+      if ((change as { field?: string }).field === 'account_update') {
+        await handleAccountUpdate(change.value as unknown)
+        continue
+      }
+
       const value = change.value
 
       // Handle status updates
@@ -443,6 +452,39 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
   }
 }
 
+/** Telesure R5: 131050 means the person stopped marketing messages. */
+async function optOutAfterMarketingStop(accountId: string, wamid: string) {
+  try {
+    const db = supabaseAdmin()
+    const { data: msg } = await db
+      .from('messages')
+      .select('conversation_id, conversations!inner(contact_id, account_id)')
+      .eq('message_id', wamid)
+      .eq('conversations.account_id', accountId)
+      .limit(1)
+      .maybeSingle()
+    const conv = (msg as { conversations?: { contact_id?: string } | { contact_id?: string }[] } | null)?.conversations
+    const contactId = (Array.isArray(conv) ? conv[0] : conv)?.contact_id
+    if (!contactId) return
+    const { data: acct } = await db.from('accounts').select('owner_user_id').eq('id', accountId).maybeSingle()
+    const ownerId = (acct as { owner_user_id?: string } | null)?.owner_user_id
+    if (!ownerId) return
+    await setContactOptOut(db, { accountId, userId: ownerId, contactId, optedOut: true })
+  } catch (err) {
+    console.warn('[webhook] marketing opt-out failed', err)
+  }
+}
+
+/** Telesure R5: account_update events (Marketing Messages API terms). */
+async function handleAccountUpdate(value: unknown) {
+  const v = (value ?? {}) as { event?: string; waba_info?: { waba_id?: string } }
+  if (v.event !== 'MM_LITE_TERMS_SIGNED' || !v.waba_info?.waba_id) return
+  await supabaseAdmin()
+    .from('whatsapp_config')
+    .update({ mm_api_status: 'ONBOARDED', mm_api_checked_at: new Date().toISOString() })
+    .eq('waba_id', v.waba_info.waba_id)
+}
+
 async function handleStatusUpdate(
   status: {
     id: string
@@ -476,6 +518,22 @@ async function handleStatusUpdate(
     }
   }
 
+  // Telesure R5: record which route a marketing template took
+  // (marketing_lite = Marketing Messages API, marketing = Cloud API).
+  if (accountId) {
+    const path = sendPathFromPricing(status.pricing?.category)
+    if (path) {
+      const { data: rows } = await supabaseAdmin()
+        .from('messages')
+        .select('id, conversations!inner(account_id)')
+        .eq('message_id', status.id)
+        .eq('conversations.account_id', accountId)
+        .is('send_path', null)
+      const ids = ((rows ?? []) as { id: string }[]).map((r) => r.id)
+      if (ids.length > 0) await supabaseAdmin().from('messages').update({ send_path: path }).in('id', ids)
+    }
+  }
+
   // Meta's reason for a failed send (#535). Only read on `failed`; a
   // later non-failed status for the same wamid leaves the error
   // columns alone rather than clearing them, so the reason survives.
@@ -493,6 +551,11 @@ async function handleStatusUpdate(
       `WhatsApp message ${status.id} failed: [${failure.code}] ${failure.title}` +
         (failure.details ? ` — ${failure.details}` : '')
     )
+  }
+
+  // Telesure R5: the customer turned off marketing from this business.
+  if (accountId && failure?.code === MM_USER_STOPPED_MARKETING) {
+    await optOutAfterMarketingStop(accountId, status.id)
   }
 
   const advancedMessages = accountId
