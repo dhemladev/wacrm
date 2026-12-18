@@ -342,6 +342,16 @@
       "unknownAd": "Unknown ad",
       "adId": "Ad {id}",
       "openAd": "Open ad"
+    },
+    "csat": {
+      "title": "Customer satisfaction",
+      "description": "Ratings after closed chats, last {days} days.",
+      "empty": "No ratings yet. Turn on CSAT in Settings → Inbox.",
+      "happyShare": "happy, from {count, plural, one {# rating} other {# ratings}}",
+      "agent": "Agent",
+      "ratings": "Ratings",
+      "happy": "Happy",
+      "unassigned": "Unassigned"
     }
   },
   "Inbox": {
@@ -583,6 +593,11 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
+    },
+    "waiting": {
+      "title": "Waiting longer than your reply target",
+      "minutes": "{count} min",
+      "hours": "{count} h"
     }
   },
   "PhoneCountrySelect": {
@@ -1487,7 +1502,8 @@
           "tag_presence": "태그 존재 여부",
           "contact_field": "연락처 필드",
           "message_content": "메시지 내용",
-          "time_of_day": "시간대"
+          "time_of_day": "시간대",
+          "business_hours": "Inside business hours"
         },
         "operandLabel": "피연산자",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1506,7 +1522,9 @@
         "matchExact": "정확히 일치",
         "waitForReply": "계속하기 전에 답장 기다리기",
         "waitForReplyHint": "고객이 버튼을 누르거나 답장할 때까지 여기서 멈춥니다(최대 24시간). 이후 단계(메시지 내용 조건 포함)는 그 답장을 사용합니다.",
-        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다."
+        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다.",
+        "businessOpen": "Business is open",
+        "businessClosed": "Business is closed"
       },
       "preview": {
         "noText": "아직 텍스트 없음",
@@ -2829,6 +2847,42 @@
         "sla": "Customers waiting too long for a reply"
       },
       "installHint": "Tip: install WACRM as an app. Chrome or Edge: the install icon in the address bar, or menu → \"Install app\". Android: menu → \"Add to Home screen\"."
+    },
+    "support": {
+      "hoursTitle": "Business hours",
+      "hoursDescription": "When your team is available. Used for the away message, SLA timing and the \"Inside business hours\" automation condition.",
+      "hoursEnabled": "Use business hours",
+      "timezone": "Time zone",
+      "days": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "closed": "Closed",
+      "addHours": "Add hours",
+      "remove": "Remove",
+      "holidays": "Holidays (closed all day)",
+      "addHoliday": "Add holiday",
+      "awayEnabled": "Send an away message outside business hours",
+      "awayCooldown": "At most once per chat every",
+      "hours": "hours",
+      "awayHint": "Sent only when no chatbot, automation or keyword already answered the message. Replies inside the 24-hour window are free.",
+      "conditionHint": "Tip: automations can now branch on \"Inside business hours\" (Condition step).",
+      "slaTitle": "Slow reply alerts (SLA)",
+      "slaDescription": "Alert the team when a customer waits longer than the reply-time target above (counting business hours only). Alerts appear in Notifications and as phone push.",
+      "slaEnabled": "Send slow reply alerts",
+      "slaAdmins": "Also alert owners and admins (not just the assigned agent)",
+      "csatTitle": "Customer satisfaction (CSAT)",
+      "csatDescription": "A few minutes after a chat is closed, ask the customer to rate it with three buttons. Only sent inside the 24-hour window. Results are on the dashboard.",
+      "csatEnabled": "Ask for a rating after closing a chat",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Could not save.",
+      "emptyText": "The away message and rating question cannot be empty."
     }
   },
   "SignupPage": {

@@ -73,6 +73,10 @@ const tablesWithoutDomainData = new Set([
   // to the person, not the workspace; a new device re-subscribes.
   "push_subscriptions",
   "notification_preferences",
+  // Telesure fork (migration 915): support settings are re-created on
+  // first save; ratings belong to the account's own conversations.
+  "account_support_settings",
+  "conversation_ratings",
 ]);
 
 function accountScopedTables(): Set<string> {

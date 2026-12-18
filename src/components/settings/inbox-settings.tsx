@@ -19,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SettingsPanelHead } from "./settings-panel-head";
+import { SupportSettings } from "./support-settings";
 
 export function InboxSettings() {
   const { accountId, canEditSettings, profileLoading } = useAuth();
@@ -124,6 +125,9 @@ export function InboxSettings() {
           )}
         </CardContent>
       </Card>
+
+      {/* Telesure R5: business hours, SLA alerts, CSAT. */}
+      <SupportSettings />
     </section>
   );
 }

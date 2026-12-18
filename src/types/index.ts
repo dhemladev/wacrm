@@ -690,7 +690,9 @@ export type ConditionSubject =
   | 'contact_field'
   | 'tag_presence'
   | 'message_content'
-  | 'time_of_day';
+  | 'time_of_day'
+  // Telesure R5: operand 'open' or 'closed' (Settings → Inbox hours).
+  | 'business_hours';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

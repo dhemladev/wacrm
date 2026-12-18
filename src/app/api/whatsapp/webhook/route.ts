@@ -34,6 +34,8 @@ import { handleInboundOptKeyword } from '@/lib/contacts/opt-out-inbound'
 import { setContactOptOut } from '@/lib/contacts/opt-out'
 import { messagePayload } from '@/lib/push/payload'
 import { pushInboundMessage } from '@/lib/push/send'
+import { parseCsatReply } from '@/lib/support/hours'
+import { maybeSendAwayMessage, recordCsatReply } from '@/lib/support/jobs'
 import { MM_USER_STOPPED_MARKETING, sendPathFromPricing } from '@/lib/whatsapp/marketing-messages'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
@@ -918,6 +920,20 @@ async function processMessage(
   // separate conditional statement rather than a `status` field on the
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
+  // Telesure R5: a CSAT button reply is saved, thanked and otherwise
+  // ignored: it must not reopen the closed chat or wake any bot.
+  const csatRating = parseCsatReply(interactiveReplyId)
+  if (csatRating) {
+    await recordCsatReply({
+      accountId,
+      userId: configOwnerUserId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      rating: csatRating,
+    }).catch((err) => console.warn('[support] csat reply failed', err))
+    return
+  }
+
   await reopenClosedConversation(supabaseAdmin(), conversation)
 
   // If this contact was a recent broadcast recipient, flag the reply
@@ -1032,6 +1048,17 @@ async function processMessage(
         },
       })
   const contentConsumed = optKeyword !== null || flowConsumed || automationConsumed || isFormReply
+
+  // Telesure R5: outside business hours, a one-off away reply (only when
+  // no bot or keyword already answered this message).
+  if (!contentConsumed) {
+    await maybeSendAwayMessage({
+      accountId,
+      userId: configOwnerUserId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+    })
+  }
 
   const automationTriggers: (
     | 'new_contact_created'

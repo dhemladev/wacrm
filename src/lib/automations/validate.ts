@@ -132,7 +132,8 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       if (!nonEmpty(c.subject)) {
         issues.push({ path: `${path}.subject`, message: t('conditionSubjectRequired') })
       }
-      if (c.subject !== 'message_content' && !nonEmpty(c.operand)) {
+      // business_hours defaults to 'open' when no operand is chosen.
+      if (c.subject !== 'message_content' && c.subject !== 'business_hours' && !nonEmpty(c.operand)) {
         issues.push({ path: `${path}.operand`, message: t('conditionOperandRequired') })
       }
       if (

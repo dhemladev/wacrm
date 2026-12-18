@@ -342,6 +342,16 @@
       "unknownAd": "Unknown ad",
       "adId": "Ad {id}",
       "openAd": "Open ad"
+    },
+    "csat": {
+      "title": "Customer satisfaction",
+      "description": "Ratings after closed chats, last {days} days.",
+      "empty": "No ratings yet. Turn on CSAT in Settings → Inbox.",
+      "happyShare": "happy, from {count, plural, one {# rating} other {# ratings}}",
+      "agent": "Agent",
+      "ratings": "Ratings",
+      "happy": "Happy",
+      "unassigned": "Unassigned"
     }
   },
   "Inbox": {
@@ -583,6 +593,11 @@
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor."
+    },
+    "waiting": {
+      "title": "Waiting longer than your reply target",
+      "minutes": "{count} min",
+      "hours": "{count} h"
     }
   },
   "PhoneCountrySelect": {
@@ -1487,7 +1502,8 @@
           "tag_presence": "Presencia de etiqueta",
           "contact_field": "Campo del contacto",
           "message_content": "Contenido del mensaje",
-          "time_of_day": "Hora del día"
+          "time_of_day": "Hora del día",
+          "business_hours": "Inside business hours"
         },
         "operandLabel": "Operando",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1506,7 +1522,9 @@
         "matchExact": "Exacta",
         "waitForReply": "Esperar respuesta antes de continuar",
         "waitForReplyHint": "Se detiene aquí hasta que el cliente toque un botón o responda (hasta 24 h). Los pasos siguientes, incluido Si/Si no sobre el contenido del mensaje, usan esa respuesta.",
-        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración."
+        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración.",
+        "businessOpen": "Business is open",
+        "businessClosed": "Business is closed"
       },
       "preview": {
         "noText": "sin texto aún",
@@ -2829,6 +2847,42 @@
         "sla": "Customers waiting too long for a reply"
       },
       "installHint": "Tip: install WACRM as an app. Chrome or Edge: the install icon in the address bar, or menu → \"Install app\". Android: menu → \"Add to Home screen\"."
+    },
+    "support": {
+      "hoursTitle": "Business hours",
+      "hoursDescription": "When your team is available. Used for the away message, SLA timing and the \"Inside business hours\" automation condition.",
+      "hoursEnabled": "Use business hours",
+      "timezone": "Time zone",
+      "days": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "closed": "Closed",
+      "addHours": "Add hours",
+      "remove": "Remove",
+      "holidays": "Holidays (closed all day)",
+      "addHoliday": "Add holiday",
+      "awayEnabled": "Send an away message outside business hours",
+      "awayCooldown": "At most once per chat every",
+      "hours": "hours",
+      "awayHint": "Sent only when no chatbot, automation or keyword already answered the message. Replies inside the 24-hour window are free.",
+      "conditionHint": "Tip: automations can now branch on \"Inside business hours\" (Condition step).",
+      "slaTitle": "Slow reply alerts (SLA)",
+      "slaDescription": "Alert the team when a customer waits longer than the reply-time target above (counting business hours only). Alerts appear in Notifications and as phone push.",
+      "slaEnabled": "Send slow reply alerts",
+      "slaAdmins": "Also alert owners and admins (not just the assigned agent)",
+      "csatTitle": "Customer satisfaction (CSAT)",
+      "csatDescription": "A few minutes after a chat is closed, ask the customer to rate it with three buttons. Only sent inside the 24-hour window. Results are on the dashboard.",
+      "csatEnabled": "Ask for a rating after closing a chat",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Could not save.",
+      "emptyText": "The away message and rating question cannot be empty."
     }
   },
   "SignupPage": {

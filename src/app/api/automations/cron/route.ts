@@ -14,6 +14,7 @@ import { sweepAbandonedCarts } from '@/lib/commerce/process'
 import { sendPendingConversions } from '@/lib/ads/conversions'
 import { drainWebhookOutbox } from '@/lib/webhooks/outbox'
 import { processCrmQueue } from '@/lib/crm/sync'
+import { runCsatRequests, runSlaSweep } from '@/lib/support/jobs'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -127,5 +128,15 @@ export async function GET(request: Request) {
     console.error('[cron] crm sync failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs })
+  // Telesure R5: SLA alerts and CSAT requests.
+  let slaAlerts = 0
+  let csatRequests = 0
+  try {
+    slaAlerts = await runSlaSweep()
+    csatRequests = await runCsatRequests()
+  } catch (err) {
+    console.error('[cron] support jobs failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests })
 }

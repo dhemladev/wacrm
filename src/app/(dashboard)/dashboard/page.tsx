@@ -24,6 +24,7 @@ import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { AdsCard } from '@/components/dashboard/ads-card'
+import { CsatCard } from '@/components/dashboard/csat-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
@@ -173,6 +174,7 @@ function DashboardPageInner() {
           </div>
 
           <AdsCard days={range} currency={defaultCurrency} />
+          <CsatCard days={range} />
 
           <ActivityFeed items={activity} loading={activityLoading} />
         </>

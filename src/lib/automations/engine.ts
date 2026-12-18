@@ -1458,6 +1458,14 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
     }
     case 'time_of_day':
       return isWithinTimeWindow(cfg.operand, new Date(), cfg.timezone)
+    case 'business_hours': {
+      // Telesure R5: no hours set up counts as always open.
+      const { loadSupportSettings } = await import('@/lib/support/settings')
+      const { isOpenAt } = await import('@/lib/support/hours')
+      const s = await loadSupportSettings(db, args.automation.account_id)
+      const open = s ? isOpenAt(s) : true
+      return cfg.operand === 'closed' ? !open : open
+    }
     default:
       return false
   }
