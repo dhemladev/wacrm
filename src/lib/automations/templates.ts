@@ -11,6 +11,12 @@ export type TemplateSlug =
   | 'out_of_office'
   | 'lead_qualifier'
   | 'follow_up_reminder'
+  | 'store_order_confirmation'
+  | 'store_cod_confirmation'
+  | 'store_shipping_update'
+  | 'store_delivered'
+  | 'store_order_cancelled'
+  | 'store_abandoned_cart'
 
 export interface TemplateStepSeed {
   step_type: AutomationStepType
@@ -39,7 +45,9 @@ function keywords(key: string): string[] {
     .filter(Boolean)
 }
 
-export const AUTOMATION_TEMPLATES: Record<TemplateSlug, AutomationTemplateDefinition> = {
+type StarterSlug = 'welcome_message' | 'out_of_office' | 'lead_qualifier' | 'follow_up_reminder'
+
+const STARTER_TEMPLATES: Record<StarterSlug, AutomationTemplateDefinition> = {
   welcome_message: {
     slug: 'welcome_message',
     name: t('welcome_message.name'),
@@ -134,6 +142,67 @@ export const AUTOMATION_TEMPLATES: Record<TemplateSlug, AutomationTemplateDefini
     ],
   },
 }
+
+/**
+ * Telesure R3 store recipes: one template step pre-filled with the
+ * order values; the client picks their approved template in the builder
+ * (picking it keeps only the values that template has variables for).
+ */
+function storeRecipe(
+  slug: TemplateSlug,
+  trigger: AutomationTriggerType,
+  variables: Record<string, string>,
+): AutomationTemplateDefinition {
+  return {
+    slug,
+    name: t(`${slug}.name`),
+    description: t(`${slug}.description`),
+    trigger_type: trigger,
+    trigger_config: {},
+    steps: [{ step_type: 'send_template', step_config: { template_name: '', variables } }],
+  }
+}
+
+export const AUTOMATION_TEMPLATES: Record<TemplateSlug, AutomationTemplateDefinition> = {
+  ...STARTER_TEMPLATES,
+  store_order_confirmation: storeRecipe('store_order_confirmation', 'order_placed', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.order_number}}',
+    '3': '{{vars.total}}',
+  }),
+  store_cod_confirmation: storeRecipe('store_cod_confirmation', 'cod_order_placed', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.order_number}}',
+    '3': '{{vars.total}}',
+  }),
+  store_shipping_update: storeRecipe('store_shipping_update', 'order_shipped', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.order_number}}',
+    '3': '{{vars.tracking_url}}',
+  }),
+  store_delivered: storeRecipe('store_delivered', 'order_delivered', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.order_number}}',
+  }),
+  store_order_cancelled: storeRecipe('store_order_cancelled', 'order_cancelled', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.order_number}}',
+  }),
+  store_abandoned_cart: storeRecipe('store_abandoned_cart', 'cart_abandoned', {
+    '1': '{{vars.customer_name}}',
+    '2': '{{vars.items}}',
+    '3': '{{vars.checkout_url}}',
+  }),
+}
+
+export const STORE_RECIPES: TemplateSlug[] = [
+  'store_order_confirmation',
+  'store_cod_confirmation',
+  'store_shipping_update',
+  'store_delivered',
+  'store_order_cancelled',
+  'store_abandoned_cart',
+]
 
 export function getTemplate(slug: string): AutomationTemplateDefinition | null {
   return AUTOMATION_TEMPLATES[slug as TemplateSlug] ?? null

@@ -40,6 +40,13 @@ const tablesWithoutDomainData = new Set([
   // written when a template is sent, so an account without messages
   // (already checked) has none.
   "tracked_links",
+  // Telesure fork (migration 908): store integrations. A connection is
+  // settings that can be re-created by reconnecting the store (its keys
+  // live in Shopify/WooCommerce); orders and checkouts are copies of
+  // store data that point at contacts, which the function already checks.
+  "store_connections",
+  "store_orders",
+  "store_checkouts",
 ]);
 
 function accountScopedTables(): Set<string> {

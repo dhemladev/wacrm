@@ -533,7 +533,14 @@ export type AutomationTriggerType =
    *  multi-step menus be chained across automations. */
   | 'interactive_reply'
   /** Telesure click tracking: a contact first opened a tracked link. */
-  | 'link_clicked';
+  | 'link_clicked'
+  /** Telesure store integrations (Shopify / WooCommerce, migration 908). */
+  | 'order_placed'
+  | 'cod_order_placed'
+  | 'order_shipped'
+  | 'order_delivered'
+  | 'order_cancelled'
+  | 'cart_abandoned';
 
 export type AutomationStepType =
   | 'send_message'

@@ -119,6 +119,7 @@ describe('parsePlanInput', () => {
       retargeting: false,
       click_tracking: false,
       carousel: false,
+      store_integrations: false,
       automations: false,
       flows: false,
       ai: false,

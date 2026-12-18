@@ -12,6 +12,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'retargeting', label: 'Retargeting & saved segments' },
   { key: 'click_tracking', label: 'Click tracking' },
   { key: 'carousel', label: 'Carousel templates' },
+  { key: 'store_integrations', label: 'Store integrations (Shopify, WooCommerce)' },
   { key: 'automations', label: 'Automations' },
   { key: 'flows', label: 'Chatbot flows' },
   { key: 'ai', label: 'AI agent & campaign writer' },

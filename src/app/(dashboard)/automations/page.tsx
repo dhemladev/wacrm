@@ -15,6 +15,9 @@ import {
   Clock,
   Users,
   PhoneCall,
+  ShoppingBag,
+  ShoppingCart,
+  Truck,
   Loader2,
 } from "lucide-react"
 
@@ -56,6 +59,12 @@ const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
   out_of_office: Clock,
   lead_qualifier: Users,
   follow_up_reminder: PhoneCall,
+  store_order_confirmation: ShoppingBag,
+  store_cod_confirmation: ShoppingBag,
+  store_shipping_update: Truck,
+  store_delivered: Truck,
+  store_order_cancelled: ShoppingBag,
+  store_abandoned_cart: ShoppingCart,
 }
 
 export default function AutomationsPage() {

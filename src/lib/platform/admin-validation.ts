@@ -20,6 +20,7 @@ export const FEATURE_KEYS = [
   'retargeting',
   'click_tracking',
   'carousel',
+  'store_integrations',
   'automations',
   'flows',
   'ai',

@@ -38,7 +38,53 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
   link_clicked: {
     pillClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
   },
+  order_placed: {
+    pillClass: 'border-lime-500/30 bg-lime-500/10 text-lime-300',
+  },
+  cod_order_placed: {
+    pillClass: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300',
+  },
+  order_shipped: {
+    pillClass: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+  },
+  order_delivered: {
+    pillClass: 'border-green-500/30 bg-green-500/10 text-green-300',
+  },
+  order_cancelled: {
+    pillClass: 'border-red-500/30 bg-red-500/10 text-red-300',
+  },
+  cart_abandoned: {
+    pillClass: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
+  },
 }
+
+/** Store triggers (Telesure R3): fired by Shopify / WooCommerce events. */
+export const STORE_TRIGGERS = [
+  'order_placed',
+  'cod_order_placed',
+  'order_shipped',
+  'order_delivered',
+  'order_cancelled',
+  'cart_abandoned',
+] as const satisfies readonly AutomationTriggerType[]
+
+export function isStoreTrigger(t: string): boolean {
+  return (STORE_TRIGGERS as readonly string[]).includes(t)
+}
+
+/** Values a store trigger passes to its steps, used as {{vars.<name>}}. */
+export const STORE_TRIGGER_VARS = [
+  'customer_name',
+  'order_number',
+  'total',
+  'currency',
+  'items',
+  'tracking_url',
+  'tracking_number',
+  'order_status_url',
+  'checkout_url',
+  'store_name',
+] as const
 
 export function isKnownTrigger(t: string): t is AutomationTriggerType {
   return Object.prototype.hasOwnProperty.call(TRIGGER_META, t)

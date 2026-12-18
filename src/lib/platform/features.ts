@@ -13,6 +13,7 @@ export type PlanFeature =
   | 'retargeting'
   | 'click_tracking'
   | 'carousel'
+  | 'store_integrations'
   | 'automations'
   | 'flows'
   | 'ai'

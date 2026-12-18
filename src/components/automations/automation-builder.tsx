@@ -72,6 +72,8 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { isStoreTrigger, STORE_TRIGGER_VARS } from "@/lib/automations/trigger-meta"
+import { extractTemplateVariables } from "@/lib/whatsapp/template-validators"
 import {
   Select,
   SelectContent,
@@ -162,6 +164,12 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "conversation_assigned" },
   { value: "tag_added" },
   { value: "link_clicked" },
+  { value: "order_placed" },
+  { value: "cod_order_placed" },
+  { value: "order_shipped" },
+  { value: "order_delivered" },
+  { value: "order_cancelled" },
+  { value: "cart_abandoned" },
   { value: "time_based" },
 ]
 
@@ -267,6 +275,9 @@ const ResourcesContext = createContext<AutomationResources>({
 function useResources(): AutomationResources {
   return useContext(ResourcesContext)
 }
+
+/** The automation's trigger, for steps that adapt to it (store vars). */
+const TriggerTypeContext = createContext<AutomationTriggerType>("new_message_received")
 
 function ResourcesProvider({ children }: { children: ReactNode }) {
   const [tags, setTags] = useState<TagRecord[]>([])
@@ -578,15 +589,19 @@ function DealPipelineFields({
 function SendTemplateFields({
   templateName,
   language,
+  variables,
   onChange,
   t,
 }: {
   templateName: string
   language: string
-  onChange: (patch: { template_name: string; language: string }) => void
+  variables: Record<string, string>
+  onChange: (patch: { template_name?: string; language?: string; variables?: Record<string, string> }) => void
   t: ReturnType<typeof useTranslations>
 }) {
   const { templates } = useResources()
+  const triggerType = useContext(TriggerTypeContext)
+  const storeTrigger = isStoreTrigger(triggerType)
 
   if (templates.length === 0) {
     return (
@@ -621,13 +636,22 @@ function SendTemplateFields({
     (t) => toValue(t.name, t.language ?? "en_US") === current,
   )
 
+  const selected = templates.find((tm) => toValue(tm.name, tm.language ?? "en_US") === current)
+  const keys = selected?.body_text ? extractTemplateVariables(selected.body_text) : []
+
   return (
+    <>
     <FieldBlock label={t("templates.templateLabel")}>
       <select
         value={current}
         onChange={(e) => {
           const [name, lang] = e.target.value.split("::")
-          onChange({ template_name: name ?? "", language: lang ?? "" })
+          // Keep only values for variables the new template has: extra
+          // values would make Meta reject every send.
+          const next = templates.find((tm) => tm.name === name && (tm.language ?? "en_US") === lang)
+          const nextKeys = next?.body_text ? extractTemplateVariables(next.body_text) : []
+          const kept = Object.fromEntries(nextKeys.map((k) => [k, variables[k] ?? ""]))
+          onChange({ template_name: name ?? "", language: lang ?? "", variables: kept })
         }}
         className={SELECT_CLASS}
       >
@@ -647,6 +671,46 @@ function SendTemplateFields({
         )}
       </select>
     </FieldBlock>
+    {keys.length > 0 && (
+      <FieldBlock label={t("templates.variablesLabel")}>
+        <div className="space-y-2">
+          {keys.map((key) => (
+            <div key={key} className="flex items-center gap-2">
+              <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">{`{{${key}}}`}</span>
+              <Input
+                value={variables[key] ?? ""}
+                onChange={(e) => onChange({ variables: { ...variables, [key]: e.target.value } })}
+                placeholder={t("templates.variablePlaceholder")}
+                className="bg-muted text-foreground"
+              />
+              {storeTrigger && (
+                <select
+                  value=""
+                  aria-label={t("templates.insertValue")}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onChange({ variables: { ...variables, [key]: `{{vars.${e.target.value}}}` } })
+                    }
+                  }}
+                  className={cn(SELECT_CLASS, "w-40 shrink-0")}
+                >
+                  <option value="">{t("templates.insertValue")}</option>
+                  {STORE_TRIGGER_VARS.map((v) => (
+                    <option key={v} value={v}>
+                      {t(`templates.storeVars.${v}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          ))}
+          <p className="text-[11px] text-muted-foreground">
+            {storeTrigger ? t("templates.storeVarsHint") : t("templates.variablesHint")}
+          </p>
+        </div>
+      </FieldBlock>
+    )}
+    </>
   )
 }
 
@@ -784,6 +848,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         <div className="absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-0 px-4 py-10">
           <ResourcesProvider>
+            <TriggerTypeContext.Provider value={state.trigger_type}>
             <TriggerCard
               type={state.trigger_type}
               config={state.trigger_config}
@@ -802,6 +867,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               deleteStepAt={deleteStepAt}
               moveStepAt={moveStepAt}
             />
+            </TriggerTypeContext.Provider>
           </ResourcesProvider>
         </div>
       </div>
@@ -1492,6 +1558,7 @@ function StepEditor({
         <SendTemplateFields
           templateName={(cfg.template_name as string) ?? ""}
           language={(cfg.language as string) ?? ""}
+          variables={(cfg.variables as Record<string, string>) ?? {}}
           onChange={(patch) => set(patch)}
           t={t}
         />

@@ -1312,6 +1312,30 @@
         "link_clicked": {
           "label": "링크 클릭",
           "hint": "연락처가 템플릿의 추적 링크를 처음 열 때"
+        },
+        "order_placed": {
+          "label": "주문 접수 (스토어)",
+          "hint": "온라인 결제되었거나 결제 대기 중인 Shopify/WooCommerce 주문"
+        },
+        "cod_order_placed": {
+          "label": "착불 주문 접수 (스토어)",
+          "hint": "스토어의 착불(COD) 주문"
+        },
+        "order_shipped": {
+          "label": "주문 발송 (스토어)",
+          "hint": "주문이 발송됨(가능하면 배송 추적 포함)"
+        },
+        "order_delivered": {
+          "label": "배송 완료 (스토어)",
+          "hint": "택배사가 배송 완료를 알림(Shopify)"
+        },
+        "order_cancelled": {
+          "label": "주문 취소 (스토어)",
+          "hint": "스토어에서 주문을 취소함"
+        },
+        "cart_abandoned": {
+          "label": "장바구니 이탈 (스토어)",
+          "hint": "전화번호가 있는 Shopify 결제가 완료되지 않음"
         }
       },
       "trigger": "트리거",
@@ -1372,7 +1396,24 @@
         "languageLabel": "언어",
         "select": "템플릿 선택…",
         "unknown": "{name} ({lang}) — 승인 목록에 없음",
-        "unknownLang": "알 수 없음"
+        "unknownLang": "알 수 없음",
+        "variablesLabel": "템플릿 값",
+        "variablePlaceholder": "텍스트 또는 트리거의 값",
+        "insertValue": "값 넣기…",
+        "variablesHint": "템플릿의 각 번호 변수에 여기 입력한 텍스트가 들어갑니다.",
+        "storeVarsHint": "스토어 값을 고르거나 텍스트를 입력하세요. 스토어 값은 주문마다 채워집니다.",
+        "storeVars": {
+          "customer_name": "고객 이름",
+          "order_number": "주문 번호",
+          "total": "주문 금액",
+          "currency": "통화",
+          "items": "상품",
+          "tracking_url": "배송 추적 링크",
+          "tracking_number": "송장 번호",
+          "order_status_url": "주문 상태 링크",
+          "checkout_url": "결제 링크(장바구니 이탈)",
+          "store_name": "스토어 이름"
+        }
       },
       "branches": {
         "yes": "예",
@@ -2153,7 +2194,8 @@
       "deals": "딜 & 통화",
       "inbox": "인박스",
       "members": "팀원",
-      "api": "API 키"
+      "api": "API 키",
+      "store": "스토어 연동"
     },
     "groups": {
       "account": "계정",
@@ -2441,6 +2483,71 @@
       "textPlaceholder": "삽입할 메시지 텍스트",
       "cancel": "취소",
       "save": "저장"
+    },
+    "store": {
+      "title": "스토어 연동",
+      "description": "Shopify 또는 WooCommerce를 연결해 주문 확인, 배송 안내, 장바구니 이탈 알림을 WhatsApp으로 보내세요.",
+      "locked": "스토어 연동은 현재 요금제에 포함되지 않습니다. 업그레이드하려면 Telesure에 문의하세요.",
+      "loading": "스토어 불러오는 중…",
+      "viewOnly": "소유자와 관리자만 스토어를 연결하거나 변경할 수 있습니다.",
+      "connectShopify": "Shopify 연결",
+      "connectWoo": "WooCommerce 연결",
+      "connect": "스토어 연결",
+      "connecting": "연결 중…",
+      "cancel": "취소",
+      "connected": "{name} 연결됨",
+      "connectFailed": "스토어를 연결하지 못했습니다.",
+      "disconnect": "연결 해제",
+      "disconnectConfirm": "{name} 연결을 해제할까요? WACRM이 주문을 더 이상 받지 않고 저장된 주문 목록을 삭제합니다. 자동화는 유지됩니다.",
+      "disconnected": "{name} 연결이 해제되었습니다.",
+      "disconnectFailed": "스토어 연결을 해제하지 못했습니다.",
+      "lastEvent": "스토어의 마지막 업데이트: {time}",
+      "noEvents": "아직 스토어 업데이트가 없습니다. 테스트 주문으로 확인하세요.",
+      "abandonedDelay": "장바구니 이탈 알림 시점",
+      "abandonedHint": "전화번호가 있는 결제만 한 번 알림을 받습니다.",
+      "wooNoAbandoned": "WooCommerce는 미완료 결제를 알려주지 않아 장바구니 이탈 알림을 사용할 수 없습니다.",
+      "minutes": "{n}분",
+      "hours": "{n}시간",
+      "saved": "저장됨",
+      "saveFailed": "저장하지 못했습니다.",
+      "recentOrders": "최근 주문",
+      "noOrders": "아직 받은 주문이 없습니다.",
+      "cancelled": "취소됨",
+      "sent": "전송: {list}",
+      "notSent": "보낸 메시지 없음",
+      "events": {
+        "placed": "주문 확인",
+        "shipped": "배송",
+        "delivered": "배송 완료",
+        "cancelled": "취소"
+      },
+      "setupTitle": "WhatsApp 메시지 설정",
+      "setupHint": "각 메시지는 승인된 템플릿을 보내는 자동화입니다. 하나를 골라 템플릿을 선택하고 켜세요.",
+      "guideLink": "공식 설정 가이드",
+      "useLegacyApp": "Shopify 관리자에서 만든 이전 앱이 있습니다(액세스 토큰)",
+      "useNewApp": "Dev Dashboard 앱 사용(Client ID와 secret)",
+      "fields": {
+        "shop": "스토어 주소",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "accessToken": "Admin API 액세스 토큰",
+        "apiSecret": "API 비밀 키",
+        "storeUrl": "쇼핑몰 주소",
+        "consumerKey": "Consumer key",
+        "consumerSecret": "Consumer secret"
+      },
+      "guide": {
+        "shopify1": "스토어 소유자로 Shopify Dev Dashboard(dev.shopify.com)를 열고 앱을 만드세요(예: \"Telesure WACRM\").",
+        "shopify2": "앱 버전에 read_orders와 read_customers 권한을 추가하고 보호된 고객 데이터(이름, 전화, 주소) 접근을 켜세요.",
+        "shopify3": "버전을 출시한 뒤 스토어에 앱을 설치하세요.",
+        "shopify4": "앱 설정에서 Client ID와 Client secret을 복사하세요.",
+        "shopify5": "스토어 주소와 함께 아래에 붙여넣으세요. WACRM이 주문과 결제 웹훅을 설정합니다.",
+        "legacy1": "2026년 이전에 Shopify 관리자에서 만든 앱: 설정 → 앱 → 앱 개발 → 해당 앱 → API 자격 증명을 여세요.",
+        "legacy2": "Admin API 액세스 토큰과 API 비밀 키를 복사하세요. 앱에 read_orders와 read_customers 권한이 필요합니다.",
+        "woo1": "WordPress에서 WooCommerce → 설정 → 고급 → REST API를 열고 키 추가를 누르세요.",
+        "woo2": "이름(예: \"Telesure WACRM\")을 정하고 관리자를 선택한 뒤 권한을 읽기/쓰기로 하고 API 키 생성을 누르세요.",
+        "woo3": "consumer key(ck_…)와 consumer secret(cs_…)을 복사해 쇼핑몰 주소와 함께 아래에 붙여넣으세요."
+      }
     }
   },
   "SignupPage": {
@@ -2694,6 +2801,30 @@
       "name": "후속 리마인더",
       "description": "연락처가 24시간 이내에 답장하지 않으면 리마인더를 보냅니다.",
       "text": "다시 연락드립니다 — 다른 궁금한 점이 있으신가요? 기꺼이 도와드리겠습니다!"
+    },
+    "store_order_confirmation": {
+      "name": "주문 확인",
+      "description": "감사 인사와 함께 주문 번호와 금액을 확인합니다."
+    },
+    "store_cod_confirmation": {
+      "name": "착불 주문 확인",
+      "description": "착불 고객에게 빠른 답장으로 주문 확인을 요청합니다."
+    },
+    "store_shipping_update": {
+      "name": "배송 안내",
+      "description": "주문이 발송되면 배송 추적 링크를 보냅니다."
+    },
+    "store_delivered": {
+      "name": "배송 완료",
+      "description": "주문이 배송되면 감사 인사를 보냅니다."
+    },
+    "store_order_cancelled": {
+      "name": "주문 취소",
+      "description": "주문이 취소되었음을 알립니다."
+    },
+    "store_abandoned_cart": {
+      "name": "장바구니 이탈 알림",
+      "description": "결제를 마치지 않은 고객에게 장바구니 링크와 함께 알립니다."
     }
   },
   "StarterFlows": {

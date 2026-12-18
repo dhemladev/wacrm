@@ -147,6 +147,8 @@ vi.mock("./admin-client", () => {
       upsert: (p: unknown) => ((ops.type = "upsert"), (ops.payload = p), b),
       eq: (k: string, v: unknown) => (ops.filters.push(["eq", k, v]), b),
       is: (k: string, v: unknown) => (ops.filters.push(["is", k, v]), b),
+      ilike: (k: string, v: unknown) => (ops.filters.push(["ilike", k, v]), b),
+      in: (k: string, v: unknown) => (ops.filters.push(["in", k, v]), b),
       gte: (k: string, v: unknown) => (ops.filters.push(["gte", k, v]), b),
       gt: (k: string, v: unknown) => (ops.filters.push(["gt", k, v]), b),
       lte: (k: string, v: unknown) => (ops.filters.push(["lte", k, v]), b),
@@ -1319,5 +1321,37 @@ describe("pickRoundRobinAgent", () => {
 
   it("returns null with no candidates", () => {
     expect(pickRoundRobinAgent([])).toBeNull();
+  });
+});
+
+describe("send_template — store values (Telesure R3)", () => {
+  it("fills {{vars.*}} into template variables, in numeric order", async () => {
+    const { engineSendTemplate } = await import("./meta-send");
+    h.state.owned = { id: "c1" };
+    h.state.ownedConversation = { id: "conv1" };
+    h.state.automations = [{ ...automationWithUpdateStep(), trigger_type: "order_placed" }];
+    h.state.steps = [{
+      id: "s1",
+      automation_id: "a1",
+      step_type: "send_template",
+      position: 0,
+      parent_step_id: null,
+      step_config: {
+        template_name: "order_confirmation",
+        language: "en",
+        variables: { "2": "Order {{vars.order_number}}", "1": "{{vars.customer_name}}", "10": "{{vars.missing}}" },
+      },
+    }];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "order_placed",
+      contactId: "c1",
+      context: { conversation_id: "conv1", vars: { customer_name: "Asha", order_number: "#1001" } },
+    });
+
+    expect(vi.mocked(engineSendTemplate)).toHaveBeenCalledWith(
+      expect.objectContaining({ templateName: "order_confirmation", params: ["Asha", "Order #1001", ""] }),
+    );
   });
 });

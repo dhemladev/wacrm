@@ -1312,6 +1312,30 @@
         "link_clicked": {
           "label": "Link Clicked",
           "hint": "When a contact first opens a tracked link from a template"
+        },
+        "order_placed": {
+          "label": "Order Placed (store)",
+          "hint": "A Shopify or WooCommerce order paid online or awaiting payment"
+        },
+        "cod_order_placed": {
+          "label": "COD Order Placed (store)",
+          "hint": "A cash-on-delivery order from your store"
+        },
+        "order_shipped": {
+          "label": "Order Shipped (store)",
+          "hint": "The order was fulfilled, with tracking when available"
+        },
+        "order_delivered": {
+          "label": "Order Delivered (store)",
+          "hint": "The carrier reported the order delivered (Shopify)"
+        },
+        "order_cancelled": {
+          "label": "Order Cancelled (store)",
+          "hint": "The store cancelled the order"
+        },
+        "cart_abandoned": {
+          "label": "Cart Abandoned (store)",
+          "hint": "A Shopify checkout with a phone number was left unfinished"
         }
       },
       "trigger": "Trigger",
@@ -1372,7 +1396,24 @@
         "languageLabel": "Language",
         "select": "Select a template…",
         "unknown": "{name} ({lang}) — not in approved list",
-        "unknownLang": "unknown"
+        "unknownLang": "unknown",
+        "variablesLabel": "Template values",
+        "variablePlaceholder": "Text, or a value from the trigger",
+        "insertValue": "Insert value…",
+        "variablesHint": "Each numbered variable in the template gets the text you type here.",
+        "storeVarsHint": "Pick a store value, or type text. Store values are filled in for each order.",
+        "storeVars": {
+          "customer_name": "Customer first name",
+          "order_number": "Order number",
+          "total": "Order total",
+          "currency": "Currency",
+          "items": "Items",
+          "tracking_url": "Tracking link",
+          "tracking_number": "Tracking number",
+          "order_status_url": "Order status link",
+          "checkout_url": "Checkout link (abandoned cart)",
+          "store_name": "Store name"
+        }
       },
       "branches": {
         "yes": "Yes",
@@ -2153,7 +2194,8 @@
       "deals": "Deals & currency",
       "inbox": "Inbox",
       "members": "Team members",
-      "api": "API keys"
+      "api": "API keys",
+      "store": "Store integrations"
     },
     "groups": {
       "account": "Account",
@@ -2441,6 +2483,71 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "store": {
+      "title": "Store integrations",
+      "description": "Connect Shopify or WooCommerce to send order confirmations, shipping updates and abandoned-cart reminders on WhatsApp.",
+      "locked": "Store integrations are not in your plan. Contact Telesure to upgrade.",
+      "loading": "Loading stores…",
+      "viewOnly": "Only owners and admins can connect or change stores.",
+      "connectShopify": "Connect Shopify",
+      "connectWoo": "Connect WooCommerce",
+      "connect": "Connect store",
+      "connecting": "Connecting…",
+      "cancel": "Cancel",
+      "connected": "{name} is connected.",
+      "connectFailed": "Could not connect the store.",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect {name}? WACRM will stop receiving its orders and remove the saved order list. Your automations stay.",
+      "disconnected": "{name} is disconnected.",
+      "disconnectFailed": "Could not disconnect the store.",
+      "lastEvent": "Last update from the store: {time}",
+      "noEvents": "No updates from the store yet. Place a test order to check.",
+      "abandonedDelay": "Abandoned-cart reminder after",
+      "abandonedHint": "Only checkouts with a phone number get a reminder, once.",
+      "wooNoAbandoned": "Abandoned-cart reminders are not available for WooCommerce: WooCommerce does not report unfinished checkouts.",
+      "minutes": "{n} minutes",
+      "hours": "{n, plural, one {# hour} other {# hours}}",
+      "saved": "Saved",
+      "saveFailed": "Could not save.",
+      "recentOrders": "Recent orders",
+      "noOrders": "No orders received yet.",
+      "cancelled": "cancelled",
+      "sent": "Sent: {list}",
+      "notSent": "No message sent",
+      "events": {
+        "placed": "confirmation",
+        "shipped": "shipping",
+        "delivered": "delivered",
+        "cancelled": "cancellation"
+      },
+      "setupTitle": "Set up the WhatsApp messages",
+      "setupHint": "Each message is an automation that sends one of your approved templates. Pick one to start, choose your template and switch it on.",
+      "guideLink": "Official setup guide",
+      "useLegacyApp": "I have an older app made in the Shopify admin (access token)",
+      "useNewApp": "Use a Dev Dashboard app (Client ID and secret) instead",
+      "fields": {
+        "shop": "Store address",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "accessToken": "Admin API access token",
+        "apiSecret": "API secret key",
+        "storeUrl": "Shop address",
+        "consumerKey": "Consumer key",
+        "consumerSecret": "Consumer secret"
+      },
+      "guide": {
+        "shopify1": "Open the Shopify Dev Dashboard (dev.shopify.com) as the store owner and create an app, for example \"Telesure WACRM\".",
+        "shopify2": "In the app version, add the access scopes read_orders and read_customers, and turn on access to protected customer data (name, phone, address).",
+        "shopify3": "Release the version, then install the app on your store.",
+        "shopify4": "Open the app's Settings and copy the Client ID and Client secret.",
+        "shopify5": "Paste them below with your store address. WACRM sets up the order and checkout webhooks for you.",
+        "legacy1": "For an app created in the Shopify admin before 2026: open Settings → Apps → Develop apps → your app → API credentials.",
+        "legacy2": "Copy the Admin API access token and the API secret key. The app needs the read_orders and read_customers scopes.",
+        "woo1": "In WordPress, open WooCommerce → Settings → Advanced → REST API and click Add key.",
+        "woo2": "Name it (for example \"Telesure WACRM\"), choose an administrator, set Permissions to Read/Write and click Generate API key.",
+        "woo3": "Copy the consumer key (ck_…) and consumer secret (cs_…) and paste them below with your shop address."
+      }
     }
   },
   "SignupPage": {
@@ -2694,6 +2801,30 @@
       "name": "Follow-up Reminder",
       "description": "Send a nudge if a contact has not replied within 24 hours.",
       "text": "Just circling back — did you have any other questions for us? Happy to help!"
+    },
+    "store_order_confirmation": {
+      "name": "Order confirmation",
+      "description": "Thank customers and confirm their order number and total."
+    },
+    "store_cod_confirmation": {
+      "name": "COD order confirmation",
+      "description": "Ask cash-on-delivery customers to confirm their order with a quick reply."
+    },
+    "store_shipping_update": {
+      "name": "Shipping update",
+      "description": "Send the tracking link when the order ships."
+    },
+    "store_delivered": {
+      "name": "Delivered",
+      "description": "Say thanks when the order is delivered."
+    },
+    "store_order_cancelled": {
+      "name": "Order cancelled",
+      "description": "Let the customer know their order was cancelled."
+    },
+    "store_abandoned_cart": {
+      "name": "Abandoned cart reminder",
+      "description": "Remind shoppers who left checkout, with a link back to their cart."
     }
   },
   "StarterFlows": {

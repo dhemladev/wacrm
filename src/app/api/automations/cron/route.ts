@@ -10,6 +10,7 @@ import {
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
 import { runDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-scheduler'
+import { sweepAbandonedCarts } from '@/lib/commerce/process'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -90,5 +91,14 @@ export async function GET(request: Request) {
     budgetMs: Math.max(0, BROADCAST_BUDGET_MS - (Date.now() - tickStartedAt)),
   })
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts })
+  // Telesure R3: abandoned-cart reminders for connected Shopify stores.
+  // Never lets a store problem fail the rest of the tick.
+  let abandonedCarts = 0
+  try {
+    abandonedCarts = (await sweepAbandonedCarts()).reminded
+  } catch (err) {
+    console.error('[cron] abandoned-cart sweep failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts })
 }

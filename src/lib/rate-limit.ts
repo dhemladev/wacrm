@@ -186,6 +186,8 @@ export const RATE_LIMITS = {
   /** Telesure AI campaign writer, per account: each call writes three
    *  template drafts on the account's own AI key. */
   aiCampaignWriter: { limit: 10, windowMs: 60_000 },
+  /** Telesure store connect attempts, per account (each calls the store). */
+  storeConnect: { limit: 10, windowMs: 10 * 60_000 },
   /** AI auto-reply generation, per account. The per-conversation cap
    *  (`auto_reply_max_per_conversation`) bounds one thread; this bounds
    *  the whole account across threads, so a burst of inbound from many

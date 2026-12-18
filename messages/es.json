@@ -1312,6 +1312,30 @@
         "link_clicked": {
           "label": "Clic en enlace",
           "hint": "Cuando un contacto abre por primera vez un enlace rastreado de una plantilla"
+        },
+        "order_placed": {
+          "label": "Pedido realizado (tienda)",
+          "hint": "Un pedido de Shopify o WooCommerce pagado en línea o pendiente de pago"
+        },
+        "cod_order_placed": {
+          "label": "Pedido contra reembolso (tienda)",
+          "hint": "Un pedido con pago contra entrega de tu tienda"
+        },
+        "order_shipped": {
+          "label": "Pedido enviado (tienda)",
+          "hint": "El pedido se preparó, con seguimiento si está disponible"
+        },
+        "order_delivered": {
+          "label": "Pedido entregado (tienda)",
+          "hint": "El transportista indicó que se entregó (Shopify)"
+        },
+        "order_cancelled": {
+          "label": "Pedido cancelado (tienda)",
+          "hint": "La tienda canceló el pedido"
+        },
+        "cart_abandoned": {
+          "label": "Carrito abandonado (tienda)",
+          "hint": "Un pago de Shopify con teléfono quedó sin terminar"
         }
       },
       "trigger": "Disparador",
@@ -1372,7 +1396,24 @@
         "languageLabel": "Idioma",
         "select": "Selecciona una plantilla…",
         "unknown": "{name} ({lang}): no está en la lista de aprobadas",
-        "unknownLang": "desconocido"
+        "unknownLang": "desconocido",
+        "variablesLabel": "Valores de la plantilla",
+        "variablePlaceholder": "Texto o un valor del disparador",
+        "insertValue": "Insertar valor…",
+        "variablesHint": "Cada variable numerada de la plantilla recibe el texto que escribas aquí.",
+        "storeVarsHint": "Elige un valor de la tienda o escribe texto. Los valores de la tienda se rellenan en cada pedido.",
+        "storeVars": {
+          "customer_name": "Nombre del cliente",
+          "order_number": "Número de pedido",
+          "total": "Total del pedido",
+          "currency": "Moneda",
+          "items": "Artículos",
+          "tracking_url": "Enlace de seguimiento",
+          "tracking_number": "Número de seguimiento",
+          "order_status_url": "Enlace al estado del pedido",
+          "checkout_url": "Enlace al pago (carrito abandonado)",
+          "store_name": "Nombre de la tienda"
+        }
       },
       "branches": {
         "yes": "Sí",
@@ -2153,7 +2194,8 @@
       "deals": "Negocios y moneda",
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
-      "api": "Claves de API"
+      "api": "Claves de API",
+      "store": "Integraciones de tienda"
     },
     "groups": {
       "account": "Cuenta",
@@ -2441,6 +2483,71 @@
       "textPlaceholder": "El texto del mensaje que se insertará",
       "cancel": "Cancelar",
       "save": "Guardar"
+    },
+    "store": {
+      "title": "Integraciones de tienda",
+      "description": "Conecta Shopify o WooCommerce para enviar confirmaciones de pedido, avisos de envío y recordatorios de carrito abandonado por WhatsApp.",
+      "locked": "Las integraciones de tienda no están en tu plan. Contacta a Telesure para mejorar tu plan.",
+      "loading": "Cargando tiendas…",
+      "viewOnly": "Solo los propietarios y administradores pueden conectar o cambiar tiendas.",
+      "connectShopify": "Conectar Shopify",
+      "connectWoo": "Conectar WooCommerce",
+      "connect": "Conectar tienda",
+      "connecting": "Conectando…",
+      "cancel": "Cancelar",
+      "connected": "{name} está conectada.",
+      "connectFailed": "No se pudo conectar la tienda.",
+      "disconnect": "Desconectar",
+      "disconnectConfirm": "¿Desconectar {name}? WACRM dejará de recibir sus pedidos y borrará la lista guardada. Tus automatizaciones se mantienen.",
+      "disconnected": "{name} está desconectada.",
+      "disconnectFailed": "No se pudo desconectar la tienda.",
+      "lastEvent": "Última actualización de la tienda: {time}",
+      "noEvents": "Aún no hay actualizaciones. Haz un pedido de prueba para comprobarlo.",
+      "abandonedDelay": "Recordatorio de carrito abandonado tras",
+      "abandonedHint": "Solo los pagos con número de teléfono reciben un recordatorio, una vez.",
+      "wooNoAbandoned": "Los recordatorios de carrito abandonado no están disponibles en WooCommerce: WooCommerce no informa de pagos sin terminar.",
+      "minutes": "{n} minutos",
+      "hours": "{n, plural, one {# hora} other {# horas}}",
+      "saved": "Guardado",
+      "saveFailed": "No se pudo guardar.",
+      "recentOrders": "Pedidos recientes",
+      "noOrders": "Aún no hay pedidos.",
+      "cancelled": "cancelado",
+      "sent": "Enviado: {list}",
+      "notSent": "Sin mensajes enviados",
+      "events": {
+        "placed": "confirmación",
+        "shipped": "envío",
+        "delivered": "entregado",
+        "cancelled": "cancelación"
+      },
+      "setupTitle": "Configura los mensajes de WhatsApp",
+      "setupHint": "Cada mensaje es una automatización que envía una de tus plantillas aprobadas. Elige una, selecciona tu plantilla y actívala.",
+      "guideLink": "Guía oficial",
+      "useLegacyApp": "Tengo una app antigua creada en el admin de Shopify (token de acceso)",
+      "useNewApp": "Usar una app del Dev Dashboard (Client ID y secreto)",
+      "fields": {
+        "shop": "Dirección de la tienda",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "accessToken": "Token de acceso de Admin API",
+        "apiSecret": "Clave secreta de la API",
+        "storeUrl": "Dirección de la tienda",
+        "consumerKey": "Consumer key",
+        "consumerSecret": "Consumer secret"
+      },
+      "guide": {
+        "shopify1": "Abre el Dev Dashboard de Shopify (dev.shopify.com) como propietario de la tienda y crea una app, por ejemplo \"Telesure WACRM\".",
+        "shopify2": "En la versión de la app, añade los permisos read_orders y read_customers, y activa el acceso a datos protegidos de clientes (nombre, teléfono, dirección).",
+        "shopify3": "Publica la versión e instala la app en tu tienda.",
+        "shopify4": "Abre la configuración de la app y copia el Client ID y el Client secret.",
+        "shopify5": "Pégalos abajo con la dirección de tu tienda. WACRM configura los webhooks de pedidos y pagos.",
+        "legacy1": "Para una app creada en el admin de Shopify antes de 2026: abre Configuración → Apps → Desarrollar apps → tu app → Credenciales de API.",
+        "legacy2": "Copia el token de acceso de Admin API y la clave secreta de la API. La app necesita los permisos read_orders y read_customers.",
+        "woo1": "En WordPress, abre WooCommerce → Ajustes → Avanzado → API REST y pulsa Añadir clave.",
+        "woo2": "Ponle un nombre (por ejemplo \"Telesure WACRM\"), elige un administrador, permisos Lectura/Escritura y pulsa Generar clave API.",
+        "woo3": "Copia la consumer key (ck_…) y el consumer secret (cs_…) y pégalos abajo con la dirección de tu tienda."
+      }
     }
   },
   "SignupPage": {
@@ -2694,6 +2801,30 @@
       "name": "Recordatorio de seguimiento",
       "description": "Envía un recordatorio si un contacto no ha respondido en 24 horas.",
       "text": "Solo para dar seguimiento: ¿tienes alguna otra pregunta? ¡Con gusto te ayudamos!"
+    },
+    "store_order_confirmation": {
+      "name": "Confirmación de pedido",
+      "description": "Agradece al cliente y confirma el número y total del pedido."
+    },
+    "store_cod_confirmation": {
+      "name": "Confirmación contra reembolso",
+      "description": "Pide a los clientes con pago contra entrega que confirmen con una respuesta rápida."
+    },
+    "store_shipping_update": {
+      "name": "Aviso de envío",
+      "description": "Envía el enlace de seguimiento cuando sale el pedido."
+    },
+    "store_delivered": {
+      "name": "Entregado",
+      "description": "Da las gracias cuando se entrega el pedido."
+    },
+    "store_order_cancelled": {
+      "name": "Pedido cancelado",
+      "description": "Avisa al cliente de que su pedido se canceló."
+    },
+    "store_abandoned_cart": {
+      "name": "Recordatorio de carrito",
+      "description": "Recuerda a quien dejó el pago a medias, con un enlace a su carrito."
     }
   },
   "StarterFlows": {
