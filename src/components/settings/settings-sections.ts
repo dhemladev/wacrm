@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Megaphone,
   Webhook,
+  RefreshCw,
   Palette,
   PlugZap,
   Shield,
@@ -41,6 +42,7 @@ export const SETTINGS_SECTIONS = [
   'store',
   'ads',
   'integrations',
+  'crm',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -72,6 +74,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   store: { id: 'store', label: 'Store integrations', icon: ShoppingBag, group: 'integrations' },
   ads: { id: 'ads', label: 'Ads & conversions', icon: Megaphone, group: 'integrations' },
   integrations: { id: 'integrations', label: 'Webhooks & Zapier', icon: Webhook, group: 'integrations' },
+  crm: { id: 'crm', label: 'CRM sync', icon: RefreshCw, group: 'integrations' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [

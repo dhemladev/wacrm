@@ -15,6 +15,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'store_integrations', label: 'Store integrations (Shopify, WooCommerce)' },
   { key: 'whatsapp_forms', label: 'WhatsApp Forms' },
   { key: 'ad_conversions', label: 'Ad conversions (Meta Conversions API)' },
+  { key: 'crm_integrations', label: 'CRM sync (HubSpot, Zoho, LeadSquared)' },
   { key: 'automations', label: 'Automations' },
   { key: 'flows', label: 'Chatbot flows' },
   { key: 'ai', label: 'AI agent & campaign writer' },

@@ -2262,7 +2262,8 @@
       "api": "Claves de API",
       "store": "Integraciones de tienda",
       "ads": "Anuncios y conversiones",
-      "integrations": "Webhooks & Zapier"
+      "integrations": "Webhooks & Zapier",
+      "crm": "Sincronización CRM"
     },
     "groups": {
       "account": "Cuenta",
@@ -2729,6 +2730,69 @@
         },
         "automations": "Leads from incoming webhooks start \"Webhook Received\" automations, with every field available as a value.",
         "newAutomation": "Create an automation"
+      }
+    },
+    "crm": {
+      "title": "CRM sync",
+      "description": "Keep HubSpot, Zoho CRM or LeadSquared up to date with your WhatsApp contacts, form answers, won deals, store orders and chats.",
+      "locked": "CRM sync is not in your plan. Contact Telesure to upgrade.",
+      "failed": "Something went wrong.",
+      "connected": "Connected. Contacts sync every 5 minutes.",
+      "syncQueued": "{count, plural, one {# contact queued} other {# contacts queued}}. They sync over the next few minutes.",
+      "confirmDisconnect": "Disconnect {name}? Its keys are deleted and syncing stops. Records already in the CRM stay there.",
+      "statusActive": "Connected",
+      "statusError": "Needs attention",
+      "stats": "{count, plural, one {# update} other {# updates}} sent · last {time}",
+      "notYet": "Nothing synced yet",
+      "pending": "{count} waiting",
+      "syncAll": "Sync all contacts now",
+      "reconnect": "Change keys",
+      "disconnect": "Disconnect",
+      "connect": "Connect",
+      "save": "Check and save",
+      "cancel": "Cancel",
+      "hubspot": {
+        "name": "HubSpot",
+        "tagline": "Contacts matched by phone; notes on the contact timeline.",
+        "steps": "1. In HubSpot open Settings → Integrations → Service keys (or Development → Keys).\n2. Create a key with the scopes crm.objects.contacts.read and crm.objects.contacts.write.\n3. Copy the key (starts with \"pat-\") and paste it below.",
+        "fields": {
+          "token": "Service key (pat-…)"
+        }
+      },
+      "zoho": {
+        "name": "Zoho CRM",
+        "tagline": "Leads or Contacts matched by phone; notes on each record.",
+        "steps": "1. Open the Zoho API Console for your data centre (India: api-console.zoho.in) and add a \"Self Client\".\n2. Under \"Generate Code\", enter the scope ZohoCRM.modules.leads.ALL,ZohoCRM.modules.contacts.ALL,ZohoCRM.modules.notes.ALL with 10 minutes, and create.\n3. Paste the Client ID, Client Secret and the code below straight away (the code expires).",
+        "dc": "Data centre",
+        "dcs": {
+          "in": "India (zoho.in)",
+          "com": "United States (zoho.com)",
+          "eu": "Europe (zoho.eu)",
+          "au": "Australia (zoho.com.au)"
+        },
+        "module": "Save people as",
+        "leads": "Leads",
+        "contacts": "Contacts",
+        "fields": {
+          "clientId": "Client ID",
+          "clientSecret": "Client Secret",
+          "code": "Grant code"
+        }
+      },
+      "leadsquared": {
+        "name": "LeadSquared",
+        "tagline": "Leads created or updated by phone; notes on each lead.",
+        "steps": "1. In LeadSquared open Settings → API and Webhooks → API Access Keys.\n2. Copy the API host (India: api-in21.leadsquared.com), the Access Key and the Secret Key.\n3. Paste them below.",
+        "fields": {
+          "host": "API host",
+          "accessKey": "Access Key",
+          "secretKey": "Secret Key"
+        }
+      },
+      "whatSyncs": {
+        "title": "What is synced",
+        "body": "WACRM → CRM, every 5 minutes: new and edited contacts (name, phone, email; tags and ad source as a note), and a note for every WhatsApp form answer, won deal, store order, and the last 30 messages of each closed conversation.",
+        "back": "CRM → WhatsApp: in your CRM's workflow or webhook action, call an incoming webhook from \"Webhooks & Zapier\" to send a WhatsApp template when a lead changes."
       }
     }
   },

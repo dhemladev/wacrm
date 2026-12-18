@@ -13,6 +13,7 @@ import { runDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-scheduler'
 import { sweepAbandonedCarts } from '@/lib/commerce/process'
 import { sendPendingConversions } from '@/lib/ads/conversions'
 import { drainWebhookOutbox } from '@/lib/webhooks/outbox'
+import { processCrmQueue } from '@/lib/crm/sync'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -118,5 +119,13 @@ export async function GET(request: Request) {
     console.error('[cron] webhook outbox failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents })
+  // Telesure R4: HubSpot / Zoho / LeadSquared sync.
+  let crmJobs = 0
+  try {
+    crmJobs = await processCrmQueue()
+  } catch (err) {
+    console.error('[cron] crm sync failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs })
 }

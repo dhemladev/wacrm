@@ -16,6 +16,7 @@ import { TemplateManager } from '@/components/settings/template-manager';
 import { StoreIntegrations } from '@/components/settings/store-integrations';
 import { AdsSettings } from '@/components/settings/ads-settings';
 import { IntegrationsSettings } from '@/components/settings/integrations-settings';
+import { CrmSettings } from '@/components/settings/crm-settings';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
@@ -84,6 +85,7 @@ function SettingsPageInner() {
     store: <StoreIntegrations />,
     ads: <AdsSettings />,
     integrations: <IntegrationsSettings />,
+    crm: <CrmSettings />,
     fields: <FieldsAndTagsPanel />,
     inbox: <InboxSettings />,
     deals: <DealsSettings />,

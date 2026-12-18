@@ -16,6 +16,7 @@ export type PlanFeature =
   | 'store_integrations'
   | 'whatsapp_forms'
   | 'ad_conversions'
+  | 'crm_integrations'
   | 'automations'
   | 'flows'
   | 'ai'

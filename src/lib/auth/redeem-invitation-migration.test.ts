@@ -62,6 +62,13 @@ const tablesWithoutDomainData = new Set([
   // re-created; neither holds customer data of its own.
   "webhook_outbox",
   "inbound_webhooks",
+  // Telesure fork (migration 912): CRM connections, their keys, record
+  // links and the sync queue are integration settings and caches; the
+  // data itself lives in the client's CRM.
+  "crm_connections",
+  "crm_connection_secrets",
+  "crm_links",
+  "crm_sync_queue",
 ]);
 
 function accountScopedTables(): Set<string> {
