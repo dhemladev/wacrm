@@ -81,6 +81,8 @@ const tablesWithoutDomainData = new Set([
   // (a joining member gets none); the audit log stays with the workspace.
   "account_roles",
   "audit_log",
+  // Telesure fork (migration 918): WABA move history stays with the workspace.
+  "whatsapp_moves",
 ]);
 
 function accountScopedTables(): Set<string> {

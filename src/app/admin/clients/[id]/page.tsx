@@ -13,6 +13,7 @@ import {
 import { formatInrPaise } from '@/lib/platform/money';
 import { PaymentsPanel } from '@/components/admin/payments-panel';
 import { WalletPanel } from '@/components/admin/wallet-panel';
+import { WabaMoveCard } from '@/components/settings/waba-move-card';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,6 +54,10 @@ export default async function AdminClientPage({ params }: Params) {
           </ul>
         )}
       </div>
+
+      {client.whatsapp_numbers.length > 0 && (
+        <WabaMoveCard endpoint={`/api/admin/clients/${client.account_id}/whatsapp-move`} />
+      )}
 
       <ClientEditor
         accountId={client.account_id}

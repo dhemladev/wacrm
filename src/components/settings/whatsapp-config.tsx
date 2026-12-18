@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 import { MarketingMessagesCard } from './marketing-messages-card';
 import { NumbersCard } from './numbers-card';
+import { WabaMoveCard } from './waba-move-card';
 import {
   Accordion,
   AccordionItem,
@@ -76,6 +77,7 @@ export function WhatsAppConfig() {
     loading: authLoading,
     profileLoading,
     canEditSettings,
+    isOwner,
   } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -744,6 +746,7 @@ export function WhatsAppConfig() {
 
         {config?.status === 'connected' && <NumbersCard />}
         {config?.status === 'connected' && <MarketingMessagesCard />}
+        {config && isOwner && <WabaMoveCard />}
 
         {/* API Credentials */}
         <Card>

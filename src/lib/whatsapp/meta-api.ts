@@ -338,6 +338,29 @@ export async function listWabaPhoneNumbers(
   return out
 }
 
+/** Telesure R6: every template in a WABA (name, language, id, status). */
+export async function listWabaTemplates(args: {
+  wabaId: string
+  accessToken: string
+}): Promise<{ id: string; name: string; language: string; status: string }[]> {
+  const out: { id: string; name: string; language: string; status: string }[] = []
+  let url: string | undefined =
+    `${META_API_BASE}/${args.wabaId}/message_templates?fields=id,name,language,status&limit=100`
+  for (let page = 0; url && page < 20; page++) {
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${args.accessToken}` } })
+    if (!response.ok) {
+      await throwMetaError(response, `Meta API error: ${response.status}`)
+    }
+    const data = (await response.json()) as {
+      data?: { id: string; name: string; language: string; status: string }[]
+      paging?: { next?: string }
+    }
+    out.push(...(data.data ?? []))
+    url = data.paging?.next
+  }
+  return out
+}
+
 export interface GetSubscribedAppsArgs {
   wabaId: string
   accessToken: string
