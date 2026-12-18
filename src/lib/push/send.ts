@@ -41,7 +41,7 @@ export async function sendPushToUsers(
   try {
     const [{ data: subs }, { data: prefs }] = await Promise.all([
       db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').in('user_id', ids),
-      db.from('notification_preferences').select('user_id, new_message, assigned, sla').in('user_id', ids),
+      db.from('notification_preferences').select('user_id, new_message, assigned, sla, weekly_report').in('user_id', ids),
     ]);
     const prefByUser = new Map(((prefs ?? []) as (Preferences & { user_id: string })[]).map((p) => [p.user_id, p]));
     const targets = ((subs ?? []) as SubscriptionRow[]).filter((s) => wants(prefByUser.get(s.user_id), kind));

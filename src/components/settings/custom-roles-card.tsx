@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   'broadcasts_send',
   'automations_manage',
   'templates_manage',
+  'reports_view',
 ] as const;
 type Permission = (typeof PERMISSIONS)[number];
 
@@ -31,6 +32,7 @@ export function defaultPermissions(base: 'agent' | 'viewer'): Record<Permission,
     broadcasts_send: agent,
     automations_manage: agent,
     templates_manage: false,
+    reports_view: false,
   };
 }
 
@@ -190,7 +192,7 @@ export function CustomRolesCard() {
                     </span>
                     <Switch
                       checked={perms[p]}
-                      disabled={draft.base_role === 'viewer' && p !== 'chats_all'}
+                      disabled={draft.base_role === 'viewer' && p !== 'chats_all' && p !== 'reports_view'}
                       onCheckedChange={(v) => setDraft({ ...draft, permissions: { ...draft.permissions, [p]: v } })}
                     />
                   </label>

@@ -66,7 +66,7 @@ export function PushSettings() {
     let alive = true;
     createClient()
       .from('notification_preferences')
-      .select('new_message, assigned, sla')
+      .select('new_message, assigned, sla, weekly_report')
       .eq('user_id', user.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -183,7 +183,7 @@ export function PushSettings() {
         )}
         <div className="space-y-2 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">{t('whatTitle')}</p>
-          {(['new_message', 'assigned', 'sla'] as const).map((k) => (
+          {(['new_message', 'assigned', 'sla', 'weekly_report'] as const).map((k) => (
             <label key={k} className="flex items-center justify-between gap-3">
               <span className="text-foreground">{t(`kinds.${k}`)}</span>
               <Switch checked={prefs[k]} onCheckedChange={(v) => void setPref(k, v)} />

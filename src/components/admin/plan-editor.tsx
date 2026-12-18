@@ -21,6 +21,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'ai', label: 'AI agent & campaign writer' },
   { key: 'api', label: 'Public API & webhooks' },
   { key: 'teams', label: 'Teams & smart routing' },
+  { key: 'reports', label: 'Reports & weekly summary' },
 ];
 const CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
 const REGIONS: { key: 'IN' | 'default'; label: string }[] = [

@@ -43,7 +43,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
-    "forms": "Formularios"
+    "forms": "Formularios",
+    "reports": "Reports"
   },
   "Header": {
     "dashboard": "Panel",
@@ -60,7 +61,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "reports": "Reports"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -2923,7 +2925,8 @@
       "kinds": {
         "new_message": "New customer messages in my chats (or unassigned chats, for admins)",
         "assigned": "Chats assigned to me",
-        "sla": "Customers waiting too long for a reply"
+        "sla": "Customers waiting too long for a reply",
+        "weekly_report": "Weekly summary (Monday morning)"
       },
       "installHint": "Tip: install WACRM as an app. Chrome or Edge: the install icon in the address bar, or menu → \"Install app\". Android: menu → \"Add to Home screen\"."
     },
@@ -3018,7 +3021,7 @@
       "perms": {
         "chats_all": {
           "label": "See all chats",
-          "hint": "Off: only chats assigned to them and unassigned chats."
+          "hint": "Off: only chats assigned to them, plus unassigned chats in their teams (or with no team)."
         },
         "contacts_export": {
           "label": "Export contacts",
@@ -3039,9 +3042,13 @@
         "templates_manage": {
           "label": "Manage templates",
           "hint": "Create, edit, submit and delete WhatsApp templates (normally admins only)."
+        },
+        "reports_view": {
+          "label": "See reports",
+          "hint": "Workspace reports and the weekly summary numbers. Off: only their own agent numbers."
         }
       },
-      "viewerHint": "Viewers can only read; only \"See all chats\" applies to them.",
+      "viewerHint": "Viewers can only read; only \"See all chats\" and \"See reports\" apply to them.",
       "save": "Save role",
       "cancel": "Cancel",
       "saved": "Role saved.",
@@ -4020,6 +4027,95 @@
     "numbers": {
       "sendFrom": "Send from",
       "main": "main"
+    }
+  },
+  "Reports": {
+    "title": "Reports",
+    "description": "How your team and campaigns are doing. Times are in your workspace time zone (Settings → Inbox).",
+    "export": "Export CSV",
+    "loadFailed": "Could not load the report.",
+    "tabs": {
+      "conversations": "Conversations",
+      "agents": "Agents",
+      "broadcasts": "Broadcasts",
+      "teams": "Teams"
+    },
+    "range": "Date range",
+    "ranges": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "custom": "Custom dates"
+    },
+    "from": "From",
+    "to": "To",
+    "number": "Number",
+    "team": "Team",
+    "tag": "Tag",
+    "allNumbers": "All numbers",
+    "allTeams": "All teams",
+    "noTeam": "No team",
+    "unknown": "Unknown",
+    "none": "Nothing in this period.",
+    "dow": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "conv": {
+      "started": "Chats started",
+      "startedHint": "New or reopened",
+      "closed": "Closed",
+      "openNow": "{count} open now",
+      "firstReply": "Median first reply",
+      "resolution": "Median time to close",
+      "p90": "9 in 10 within {value}",
+      "messagesIn": "Customer messages",
+      "messagesOut": "Agent replies",
+      "bot": "+ {count} by bots and AI",
+      "unanswered": "Not answered yet",
+      "unansweredHint": "Customer waits with no agent reply",
+      "perDay": "Chats per day",
+      "busiest": "Busiest hours (customer messages)",
+      "byNumber": "By number",
+      "byTeam": "By team",
+      "byTag": "Top tags"
+    },
+    "agents": {
+      "agent": "Agent",
+      "chats": "Chats",
+      "messages": "Replies",
+      "firstReply": "Median first reply",
+      "closed": "Closed",
+      "openNow": "Open now",
+      "csat": "Happy (ratings)",
+      "online": "Time online",
+      "ownOnly": "You see your own numbers. Ask an admin for workspace reports."
+    },
+    "bc": {
+      "name": "Broadcast",
+      "sent": "Sent",
+      "count": "{count, plural, one {# broadcast} other {# broadcasts}}",
+      "delivered": "Delivered",
+      "read": "Read",
+      "replied": "Replied",
+      "clicked": "Clicks",
+      "failed": "Failed",
+      "cost": "Cost",
+      "costEstimated": "Cost (estimated)",
+      "perReply": "{value} per reply"
+    },
+    "teams": {
+      "none": "No teams yet. Create them in Settings → Teams & routing.",
+      "members": "Members",
+      "waiting": "Waiting now",
+      "open": "Open now",
+      "wait": "Median wait for an agent",
+      "waitP90": "9 in 10 within"
     }
   }
 }

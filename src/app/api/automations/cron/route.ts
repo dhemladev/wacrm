@@ -149,5 +149,14 @@ export async function GET(request: Request) {
     console.error('[cron] team queue sweep failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned })
+  // Telesure R6: Monday weekly summary for owners and admins.
+  let weeklyReports = 0
+  try {
+    const { runWeeklyReports } = await import('@/lib/reports/weekly')
+    weeklyReports = await runWeeklyReports(supabaseAdmin())
+  } catch (err) {
+    console.error('[cron] weekly reports failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports })
 }

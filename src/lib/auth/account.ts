@@ -212,6 +212,8 @@ export const PERMISSION_KEYS = [
   "broadcasts_send",
   "automations_manage",
   "templates_manage",
+  // Telesure R6: workspace reports (owners and admins always).
+  "reports_view",
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 

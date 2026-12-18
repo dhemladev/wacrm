@@ -208,7 +208,7 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType = 'conversation_assigned' | 'sla_breach' | 'weekly_report';
 
 export interface Notification {
   id: string;

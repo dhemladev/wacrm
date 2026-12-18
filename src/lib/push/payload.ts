@@ -2,7 +2,7 @@
 // Push notifications (Telesure R5 M2): pure helpers.
 // ============================================================
 
-export type PushKind = 'new_message' | 'assigned' | 'sla' | 'test';
+export type PushKind = 'new_message' | 'assigned' | 'sla' | 'weekly_report' | 'test';
 
 export interface PushPayload {
   title: string;
@@ -59,6 +59,7 @@ export function messagePayload(args: { conversationId: string; contactName: stri
 export function kindForNotificationType(type: string): PushKind | null {
   if (type === 'conversation_assigned') return 'assigned';
   if (type === 'sla_breach') return 'sla';
+  if (type === 'weekly_report') return 'weekly_report';
   return null;
 }
 
@@ -67,11 +68,12 @@ export function notificationPayload(n: {
   title: string;
   body: string | null;
   conversation_id: string | null;
+  type?: string;
 }): PushPayload {
   return {
     title: clip(n.title, 60),
     body: clip(n.body ?? '', 140),
-    url: n.conversation_id ? inboxUrl(n.conversation_id) : '/inbox',
+    url: n.conversation_id ? inboxUrl(n.conversation_id) : n.type === 'weekly_report' ? '/reports' : '/inbox',
     tag: `note-${n.id}`,
     ...(n.conversation_id ? { conversationId: n.conversation_id } : {}),
   };
@@ -81,9 +83,10 @@ export interface Preferences {
   new_message: boolean;
   assigned: boolean;
   sla: boolean;
+  weekly_report: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { new_message: true, assigned: true, sla: true };
+export const DEFAULT_PREFERENCES: Preferences = { new_message: true, assigned: true, sla: true, weekly_report: true };
 
 export function wants(prefs: Partial<Preferences> | null | undefined, kind: PushKind): boolean {
   if (kind === 'test') return true;
