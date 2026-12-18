@@ -10,6 +10,7 @@ export const ROUTE_FEATURES: { prefix: string; feature: string; label: string }[
   { prefix: '/broadcasts', feature: 'broadcasts', label: 'Broadcasts' },
   { prefix: '/automations', feature: 'automations', label: 'Automations' },
   { prefix: '/flows', feature: 'flows', label: 'Chatbot flows' },
+  { prefix: '/forms', feature: 'whatsapp_forms', label: 'WhatsApp Forms' },
   { prefix: '/agents', feature: 'ai', label: 'The AI agent' },
 ];
 

@@ -47,6 +47,11 @@ const tablesWithoutDomainData = new Set([
   "store_connections",
   "store_orders",
   "store_checkouts",
+  // Telesure fork (migration 909): WhatsApp Forms. A form is a
+  // definition that can be rebuilt; its responses point at contacts and
+  // conversations, which the function already checks.
+  "whatsapp_forms",
+  "form_responses",
 ]);
 
 function accountScopedTables(): Set<string> {

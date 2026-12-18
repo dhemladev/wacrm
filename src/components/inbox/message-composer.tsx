@@ -22,6 +22,7 @@ import {
   Plus,
   MessageSquareDashed,
   Zap,
+  ClipboardList,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -55,6 +56,9 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { SendFormDialog } from "./send-form-dialog";
+import { useAccountAccess } from "@/components/layout/platform-access-gate";
+import { hasFeature } from "@/lib/platform/access";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -169,6 +173,10 @@ export function MessageComposer({
     useState<InteractiveMessagePayload>(blankButtonsPayload);
   const [savingQuickReply, setSavingQuickReply] = useState(false);
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
+  // Telesure R4: send a WhatsApp Form.
+  const [formOpen, setFormOpen] = useState(false);
+  const platformAccess = useAccountAccess();
+  const formsAllowed = !platformAccess || hasFeature(platformAccess, "whatsapp_forms");
 
   // Media attachment state. `draft` holds an uploaded-but-not-yet-sent
   // attachment; `busy` covers the upload/transcode window.
@@ -715,6 +723,12 @@ export function MessageComposer({
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
               </DropdownMenuItem>
+              {formsAllowed && (
+                <DropdownMenuItem onClick={() => setFormOpen(true)}>
+                  <ClipboardList className="mr-2 h-4 w-4" />
+                  {t("sendForm")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -833,6 +847,7 @@ export function MessageComposer({
         onOpenChange={setQuickReplyOpen}
         onPick={handlePickQuickReply}
       />
+      <SendFormDialog open={formOpen} onOpenChange={setFormOpen} conversationId={conversationId} />
     </div>
   );
 }

@@ -36,6 +36,8 @@ interface MetaButton {
   url?: string
   phone_number?: string
   example?: string[] | string
+  /** FLOW buttons (Telesure R4 WhatsApp Forms). */
+  flow_id?: string | number
 }
 
 interface MetaTemplateComponent {
@@ -142,7 +144,11 @@ function parseButtons(metaButtons: MetaButton[] | undefined): TemplateButton[] {
           example: Array.isArray(b.example) ? b.example[0] ?? '' : b.example ?? '',
         })
         break
-      // OTP, FLOW, etc — out of scope for v1; drop silently.
+      case 'FLOW':
+        // Telesure R4: form_id is filled in by the caller from flow_id.
+        if (b.flow_id) out.push({ type: 'FLOW', text: b.text, form_id: '', flow_id: String(b.flow_id) })
+        break
+      // OTP etc — out of scope for v1; drop silently.
     }
   }
   return out
@@ -206,6 +212,22 @@ export async function POST() {
       nextUrl = metaBody.paging?.next ?? null
     }
 
+    // Telesure R4: map Form buttons back to this account's forms (only
+    // looked up when some template has one).
+    const hasFlowButton = metaTemplates.some((tpl) =>
+      (tpl.components ?? []).some((c) => (c.buttons ?? []).some((b) => b.type?.toUpperCase() === 'FLOW')),
+    )
+    const formByFlow = new Map<string, string>()
+    if (hasFlowButton) {
+      const { data: formRows } = await supabase
+        .from('whatsapp_forms')
+        .select('id, meta_flow_id')
+        .eq('account_id', accountId)
+      for (const r of (formRows ?? []) as { id: string; meta_flow_id: string | null }[]) {
+        if (r.meta_flow_id) formByFlow.set(r.meta_flow_id, r.id)
+      }
+    }
+
     let inserted = 0
     let updated = 0
     const errors: { name: string; language: string; message: string }[] = []
@@ -216,7 +238,9 @@ export async function POST() {
       const footer = (t.components ?? []).find((c) => c.type === 'FOOTER')
       const buttons = (t.components ?? []).find((c) => c.type === 'BUTTONS')
 
-      const parsedButtons = parseButtons(buttons?.buttons)
+      const parsedButtons = parseButtons(buttons?.buttons).map((b) =>
+        b.type === 'FLOW' ? { ...b, form_id: formByFlow.get(b.flow_id ?? '') ?? '' } : b,
+      )
       const carouselCards = parseCarouselCards(
         (t.components ?? []).find((c) => c.type?.toUpperCase() === 'CAROUSEL'),
       )

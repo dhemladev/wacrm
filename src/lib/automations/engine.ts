@@ -7,6 +7,8 @@ import type {
   KeywordMatchTriggerConfig,
   InteractiveReplyTriggerConfig,
   TagTriggerConfig,
+  FormSubmittedTriggerConfig,
+  SendFormStepConfig,
   SendMessageStepConfig,
   SendButtonsStepConfig,
   SendListStepConfig,
@@ -51,6 +53,8 @@ export interface AutomationContext {
   agent_id?: string
   /** Button / list-row id the customer tapped, for interactive_reply. */
   interactive_reply_id?: string
+  /** Telesure R4: the submitted WhatsApp Form, for form_submitted. */
+  form_id?: string
 }
 
 export interface DispatchInput {
@@ -1043,6 +1047,23 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       return `template sent via Meta (${whatsapp_message_id})`
     }
 
+    case 'send_form': {
+      const cfg = step.step_config as SendFormStepConfig
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'send_form' }))
+      if (!cfg.form_id) throw new Error(tErr('needsForm'))
+      const conversationId = await resolveConversationId(args)
+      const { sendForm } = await import('@/lib/forms/send')
+      const { whatsapp_message_id } = await sendForm({
+        accountId: args.automation.account_id,
+        conversationId,
+        contactId: args.contactId,
+        formId: cfg.form_id,
+        bodyText: cfg.body_text ? interpolate(cfg.body_text, args) : undefined,
+        cta: cfg.cta,
+      })
+      return `form sent via Meta (${whatsapp_message_id})`
+    }
+
     case 'add_tag': {
       const cfg = step.step_config as TagStepConfig
       if (!args.contactId || !cfg.tag_id) throw new Error(tErr('needsContactAndTag', { step: 'add_tag' }))
@@ -1376,6 +1397,12 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
       return false
     }
     return cfg.reply_ids.includes(replyId)
+  }
+
+  // Telesure R4: one form, or any form when none is picked.
+  if (automation.trigger_type === 'form_submitted') {
+    const cfg = automation.trigger_config as FormSubmittedTriggerConfig
+    return !cfg?.form_id || cfg.form_id === ctx?.form_id
   }
 
   if (automation.trigger_type === 'tag_added') {

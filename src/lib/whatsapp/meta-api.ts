@@ -990,6 +990,49 @@ export async function sendTypingIndicator(
  *   https://developers.facebook.com/docs/whatsapp/cloud-api/messages/interactive-reply-buttons-messages
  *   https://developers.facebook.com/docs/whatsapp/cloud-api/messages/interactive-list-messages
  */
+export interface SendFlowMessageArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  /** Meta's id of a PUBLISHED flow. */
+  flowId: string
+  /** Comes back in the reply's response_json; identifies the form. */
+  flowToken: string
+  bodyText: string
+  /** Button label, ≤ 30 characters. */
+  cta: string
+  headerText?: string
+  footerText?: string
+}
+
+/**
+ * Send a WhatsApp Flow (Telesure R4 WhatsApp Forms) as an interactive
+ * message. Only inside the 24-hour window, like any interactive message.
+ */
+export async function sendFlowMessage(args: SendFlowMessageArgs): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, flowId, flowToken, bodyText, cta, headerText, footerText } = args
+  validateInteractiveBody(bodyText)
+  validateInteractiveHeaderFooter(headerText, footerText)
+  const payload: Record<string, unknown> = {
+    type: 'flow',
+    body: { text: bodyText },
+    action: {
+      name: 'flow',
+      parameters: {
+        flow_message_version: '3',
+        flow_id: flowId,
+        flow_token: flowToken,
+        flow_cta: cta.slice(0, 30),
+        flow_action: 'navigate',
+        flow_action_payload: { screen: 'FORM' },
+      },
+    },
+  }
+  if (headerText) payload.header = { type: 'text', text: headerText }
+  if (footerText) payload.footer = { text: footerText }
+  return postMessage({ phoneNumberId, accessToken, to, type: 'interactive', payload })
+}
+
 export const INTERACTIVE_LIMITS = {
   maxButtons: 3,
   buttonTitleMaxLength: 20,

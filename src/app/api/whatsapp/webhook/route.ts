@@ -16,6 +16,7 @@ import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
+import { handleFormReply } from '@/lib/forms/process'
 import {
   verifyMetaWebhookSignature,
   verifyTokenMatches,
@@ -93,9 +94,11 @@ interface WhatsAppMessage {
    * to advance the per-contact run.
    */
   interactive?: {
-    type: 'button_reply' | 'list_reply'
+    type: 'button_reply' | 'list_reply' | 'nfm_reply'
     button_reply?: { id: string; title: string }
     list_reply?: { id: string; title: string; description?: string }
+    /** A submitted WhatsApp Form (Flow). response_json is a JSON string. */
+    nfm_reply?: { name?: string; body?: string; response_json?: string }
   }
   /**
    * Set when the customer taps a QUICK_REPLY button on a *template*
@@ -857,6 +860,24 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
+  // Telesure R4: a submitted WhatsApp Form. Saved here, after the insert
+  // above made this delivery unique. It is not a chat message, so flows,
+  // content triggers and the AI reply skip it; form_submitted fires below.
+  const formReply =
+    message.type === 'interactive' && message.interactive?.type === 'nfm_reply'
+      ? await handleFormReply({
+          accountId,
+          contactId: contactRecord.id,
+          conversationId: conversation.id,
+          messageId: message.id,
+          responseJson: message.interactive.nfm_reply?.response_json,
+        }).catch((err) => {
+          console.error('[forms] reply handling failed:', err)
+          return null
+        })
+      : null
+  const isFormReply = message.interactive?.type === 'nfm_reply'
+
   // STOP / START opt-out keywords. A whole-message match only, so
   // "stop my order" is an ordinary message. The keyword is treated as
   // consumed: no flow, content trigger or AI reply also answers it —
@@ -895,7 +916,7 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = optKeyword
+  const flowResult = optKeyword || isFormReply
     ? { consumed: false }
     : await dispatchInboundToFlows({
         accountId,
@@ -934,7 +955,7 @@ async function processMessage(
   // BEFORE the trigger dispatch so the message that parks a run can
   // never also resume it. Flows still win: only checked if no flow
   // consumed the message. Never throws.
-  const automationConsumed = flowConsumed || optKeyword
+  const automationConsumed = flowConsumed || optKeyword || isFormReply
     ? false
     : await resumeAwaitingReply({
         accountId,
@@ -945,7 +966,7 @@ async function processMessage(
           interactive_reply_id: interactiveReplyId ?? undefined,
         },
       })
-  const contentConsumed = optKeyword !== null || flowConsumed || automationConsumed
+  const contentConsumed = optKeyword !== null || flowConsumed || automationConsumed || isFormReply
 
   const automationTriggers: (
     | 'new_contact_created'
@@ -953,6 +974,7 @@ async function processMessage(
     | 'new_message_received'
     | 'keyword_match'
     | 'interactive_reply'
+    | 'form_submitted'
   )[] = []
   // Content-level triggers are suppressed when a flow or a waiting
   // automation consumed the message — see the comment blocks above.
@@ -974,6 +996,7 @@ async function processMessage(
   // listens to only one trigger runs only when that trigger matches.
   if (contactOutcome.wasCreated) automationTriggers.unshift('new_contact_created')
   if (isFirstInboundMessage) automationTriggers.unshift('first_inbound_message')
+  if (formReply) automationTriggers.push('form_submitted')
   // Awaited — not fire-and-forget. We're inside the route's `after()`
   // block, which only keeps the function alive for promises it can see, so
   // a detached dispatch can be frozen part-way through: the log row is
@@ -993,6 +1016,11 @@ async function processMessage(
         // Only set on interactive taps; drives the interactive_reply
         // trigger's exact-id match.
         interactive_reply_id: interactiveReplyId ?? undefined,
+        // Telesure R4: form answers as {{vars.<question id>}}; form_id
+        // lets a form_submitted automation pick one form.
+        ...(triggerType === 'form_submitted' && formReply
+          ? { vars: formReply.vars, form_id: formReply.formId }
+          : {}),
       },
     }).catch((err) => console.error('[automations] dispatch failed:', err))
   }
@@ -1021,6 +1049,16 @@ async function processMessage(
   // when the account has no matching endpoint and never throws.
   // (conversation.created is emitted earlier, right after the thread is
   // opened.)
+  if (formReply) {
+    await dispatchWebhookEvent(supabaseAdmin(), accountId, 'form.submitted', {
+      form_id: formReply.formId,
+      form_name: formReply.formName,
+      contact_id: contactRecord.id,
+      conversation_id: conversation.id,
+      answers: formReply.answers,
+    })
+  }
+
   await dispatchWebhookEvent(supabaseAdmin(), accountId, 'message.received', {
     conversation_id: conversation.id,
     contact_id: contactRecord.id,
@@ -1217,6 +1255,11 @@ async function parseMessageContent(
       // Use the human-readable title as contentText so the inbox bubble
       // renders the tap legibly ("Existing customer"), and stash the
       // stable id separately so the Flows engine can route on it.
+      // Telesure R4: a submitted WhatsApp Form. The answers are saved
+      // (and this text replaced with a summary) after the insert.
+      if (message.interactive?.type === 'nfm_reply') {
+        return { ...empty, contentText: '📋 Form submitted' }
+      }
       const reply =
         message.interactive?.button_reply ?? message.interactive?.list_reply
       if (reply?.id) {

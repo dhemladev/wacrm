@@ -21,6 +21,7 @@ export const FEATURE_KEYS = [
   'click_tracking',
   'carousel',
   'store_integrations',
+  'whatsapp_forms',
   'automations',
   'flows',
   'ai',

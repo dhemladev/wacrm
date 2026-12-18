@@ -40,6 +40,7 @@ import {
   isNamedVariable,
 } from './template-validators';
 import { getT } from '@/lib/i18n/translate';
+import { makeFlowToken } from '@/lib/forms/form-schema';
 
 const t = getT('Validation.templates');
 
@@ -87,7 +88,7 @@ export type MetaSendComponent =
     }
   | {
       type: 'button';
-      sub_type: 'url' | 'quick_reply' | 'copy_code';
+      sub_type: 'url' | 'quick_reply' | 'copy_code' | 'flow';
       index: string;
       parameters: MetaSendParameter[];
     };
@@ -98,7 +99,8 @@ type MetaSendParameter =
   | { type: 'video'; video: { link?: string; id?: string } }
   | { type: 'document'; document: { link?: string; id?: string } }
   | { type: 'coupon_code'; coupon_code: string }
-  | { type: 'payload'; payload: string };
+  | { type: 'payload'; payload: string }
+  | { type: 'action'; action: { flow_token: string } };
 
 function buildHeaderComponent(
   template: MessageTemplate,
@@ -198,6 +200,9 @@ function buttonNeedsSendParam(
     case 'QUICK_REPLY':
     case 'PHONE_NUMBER':
       return override !== undefined;
+    case 'FLOW':
+      // Always: the flow_token is how the reply finds its form.
+      return true;
   }
 }
 
@@ -247,6 +252,13 @@ function buildButtonComponent(
       // PHONE_NUMBER buttons never accept send-time params per Meta —
       // return null even if an override snuck through.
       return null;
+    case 'FLOW':
+      return {
+        type: 'button',
+        sub_type: 'flow',
+        index: String(index),
+        parameters: [{ type: 'action', action: { flow_token: makeFlowToken(button.form_id) } }],
+      };
   }
 }
 

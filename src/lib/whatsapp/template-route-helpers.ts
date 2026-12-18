@@ -11,6 +11,8 @@ import {
 import { getT } from '@/lib/i18n/translate';
 import { splitLinkDestinations } from '@/lib/links/short-links';
 import { accountHasFeature } from '@/lib/platform/features';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
+import type { TemplateButton } from '@/types';
 
 /**
  * Helpers for the /api/whatsapp/templates/* routes. Each returns its value
@@ -102,6 +104,47 @@ export async function templateFeaturesDenied(
       { error: 'Carousel templates are not included in your plan. Contact Telesure to upgrade.' },
       { status: 403 },
     );
+  }
+  return resolveFormButtons(accountId, payload);
+}
+
+/**
+ * Telesure R4: a Form (FLOW) button names one of our forms; Meta needs
+ * that form's published flow id. Fills `flow_id` in place from the
+ * account's own published form, so a browser can't point a button at
+ * another account's flow. 400/403 when the form can't be used.
+ */
+async function resolveFormButtons(
+  accountId: string,
+  payload: TemplatePayload,
+): Promise<NextResponse | null> {
+  const flowButtons = (payload.buttons ?? []).filter(
+    (b): b is Extract<TemplateButton, { type: 'FLOW' }> => b.type === 'FLOW',
+  );
+  if (flowButtons.length === 0) return null;
+  if (!(await accountHasFeature(accountId, 'whatsapp_forms'))) {
+    return NextResponse.json(
+      { error: 'WhatsApp Forms are not included in your plan. Contact Telesure to upgrade.' },
+      { status: 403 },
+    );
+  }
+  for (const b of flowButtons) {
+    const { data: form } = await supabaseAdmin()
+      .from('whatsapp_forms')
+      .select('name, status, meta_flow_id')
+      .eq('id', b.form_id)
+      .eq('account_id', accountId)
+      .maybeSingle();
+    if (!form) {
+      return NextResponse.json({ error: 'The form on the Form button was not found.' }, { status: 400 });
+    }
+    if (form.status !== 'published' || !form.meta_flow_id) {
+      return NextResponse.json(
+        { error: `The form "${form.name}" is not published. Publish it on the Forms page first.` },
+        { status: 400 },
+      );
+    }
+    b.flow_id = form.meta_flow_id;
   }
   return null;
 }

@@ -33,6 +33,7 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  ClipboardList,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -128,6 +129,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   send_buttons: { label: "send_buttons", icon: MousePointerClick, border: "border-l-primary" },
   send_list: { label: "send_list", icon: List, border: "border-l-primary" },
   send_template: { label: "send_template", icon: FileText, border: "border-l-primary" },
+  send_form: { label: "send_form", icon: ClipboardList, border: "border-l-primary" },
   add_tag: { label: "add_tag", icon: Tag, border: "border-l-primary" },
   remove_tag: { label: "remove_tag", icon: TagIcon, border: "border-l-primary" },
   assign_conversation: { label: "assign_conversation", icon: UserCheck, border: "border-l-primary" },
@@ -144,6 +146,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "send_buttons",
   "send_list",
   "send_template",
+  "send_form",
   "add_tag",
   "remove_tag",
   "assign_conversation",
@@ -164,6 +167,7 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "conversation_assigned" },
   { value: "tag_added" },
   { value: "link_clicked" },
+  { value: "form_submitted" },
   { value: "order_placed" },
   { value: "cod_order_placed" },
   { value: "order_shipped" },
@@ -210,6 +214,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return toStepConfig(blankListPayload())
     case "send_template":
       return { template_name: "", language: "en_US" }
+    case "send_form":
+      return { form_id: "", body_text: "", cta: "" }
     case "add_tag":
     case "remove_tag":
       return { tag_id: "" }
@@ -249,6 +255,15 @@ interface AutomationResources {
   customFields: CustomField[]
   pipelines: PipelineOption[]
   stages: PipelineStageOption[]
+  forms: FormOption[]
+}
+
+/** Telesure R4: a WhatsApp Form, for the send_form step and form_submitted. */
+interface FormOption {
+  id: string
+  name: string
+  status: string
+  fields: { id: string; label: string }[]
 }
 
 interface PipelineOption {
@@ -270,6 +285,7 @@ const ResourcesContext = createContext<AutomationResources>({
   customFields: [],
   pipelines: [],
   stages: [],
+  forms: [],
 })
 
 function useResources(): AutomationResources {
@@ -279,6 +295,38 @@ function useResources(): AutomationResources {
 /** The automation's trigger, for steps that adapt to it (store vars). */
 const TriggerTypeContext = createContext<AutomationTriggerType>("new_message_received")
 
+/** Values the trigger passes to steps as {{vars.<name>}} (store orders, form answers). */
+const TriggerVarsContext = createContext<{ name: string; label: string }[]>([])
+
+function TriggerVarsProvider({
+  type,
+  config,
+  children,
+}: {
+  type: AutomationTriggerType
+  config: Record<string, unknown>
+  children: ReactNode
+}) {
+  const t = useTranslations("Automations.builder")
+  const { forms } = useResources()
+  let vars: { name: string; label: string }[] = []
+  if (isStoreTrigger(type)) {
+    vars = STORE_TRIGGER_VARS.map((v) => ({ name: v, label: t(`templates.storeVars.${v}`) }))
+  } else if (type === "form_submitted") {
+    const picked = forms.filter((f) => !config.form_id || f.id === config.form_id)
+    const seen = new Set<string>()
+    vars = [{ name: "form_name", label: t("forms.formName") }]
+    for (const f of picked) {
+      for (const q of f.fields) {
+        if (seen.has(q.id)) continue
+        seen.add(q.id)
+        vars.push({ name: q.id, label: q.label })
+      }
+    }
+  }
+  return <TriggerVarsContext.Provider value={vars}>{children}</TriggerVarsContext.Provider>
+}
+
 function ResourcesProvider({ children }: { children: ReactNode }) {
   const [tags, setTags] = useState<TagRecord[]>([])
   const [members, setMembers] = useState<AccountMember[]>([])
@@ -286,6 +334,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
   const [customFields, setCustomFields] = useState<CustomField[]>([])
   const [pipelines, setPipelines] = useState<PipelineOption[]>([])
   const [stages, setStages] = useState<PipelineStageOption[]>([])
+  const [forms, setForms] = useState<FormOption[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -296,7 +345,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
     // actually be sent (anything else 400s at send time), matching the
     // broadcast picker.
     void (async () => {
-      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes] =
+      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes, formsRes] =
         await Promise.all([
           supabase.from("tags").select("*").order("name"),
           supabase
@@ -310,6 +359,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
             .from("pipeline_stages")
             .select("id, name, pipeline_id, position")
             .order("position"),
+          supabase.from("whatsapp_forms").select("id, name, status, fields").order("name"),
         ])
       if (cancelled) return
       setTags((tagsRes.data as TagRecord[] | null) ?? [])
@@ -317,6 +367,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
       setCustomFields((customFieldsRes.data as CustomField[] | null) ?? [])
       setPipelines((pipelinesRes.data as PipelineOption[] | null) ?? [])
       setStages((stagesRes.data as PipelineStageOption[] | null) ?? [])
+      setForms((formsRes.data as FormOption[] | null) ?? [])
     })()
 
     // Members go through the API so we inherit its email-visibility
@@ -340,7 +391,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
 
   return (
     <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages }}
+      value={{ tags, members, templates, customFields, pipelines, stages, forms }}
     >
       {children}
     </ResourcesContext.Provider>
@@ -586,6 +637,33 @@ function DealPipelineFields({
 /** Template dropdown showing approved templates by name + language,
  *  storing both template_name and language. Falls back to manual name +
  *  language inputs when no approved templates are synced yet. */
+/** Telesure R4: pick a WhatsApp Form by name (published ones can be sent). */
+function FormSelect({
+  value,
+  onChange,
+  allowAny,
+  t,
+}: {
+  value: string
+  onChange: (v: string) => void
+  allowAny?: boolean
+  t: ReturnType<typeof useTranslations>
+}) {
+  const { forms } = useResources()
+  const list = allowAny ? forms : forms.filter((f) => f.status === "published" || f.id === value)
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+      <option value="">{allowAny ? t("forms.anyForm") : t("forms.selectForm")}</option>
+      {list.map((f) => (
+        <option key={f.id} value={f.id}>
+          {f.name}
+          {f.status !== "published" ? ` (${t("forms.notPublished")})` : ""}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 function SendTemplateFields({
   templateName,
   language,
@@ -600,8 +678,8 @@ function SendTemplateFields({
   t: ReturnType<typeof useTranslations>
 }) {
   const { templates } = useResources()
-  const triggerType = useContext(TriggerTypeContext)
-  const storeTrigger = isStoreTrigger(triggerType)
+  const triggerVars = useContext(TriggerVarsContext)
+  const storeTrigger = triggerVars.length > 0
 
   if (templates.length === 0) {
     return (
@@ -695,9 +773,9 @@ function SendTemplateFields({
                   className={cn(SELECT_CLASS, "w-40 shrink-0")}
                 >
                   <option value="">{t("templates.insertValue")}</option>
-                  {STORE_TRIGGER_VARS.map((v) => (
-                    <option key={v} value={v}>
-                      {t(`templates.storeVars.${v}`)}
+                  {triggerVars.map((v) => (
+                    <option key={v.name} value={v.name}>
+                      {v.label}
                     </option>
                   ))}
                 </select>
@@ -849,6 +927,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-0 px-4 py-10">
           <ResourcesProvider>
             <TriggerTypeContext.Provider value={state.trigger_type}>
+            <TriggerVarsProvider type={state.trigger_type} config={state.trigger_config}>
             <TriggerCard
               type={state.trigger_type}
               config={state.trigger_config}
@@ -867,6 +946,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               deleteStepAt={deleteStepAt}
               moveStepAt={moveStepAt}
             />
+            </TriggerVarsProvider>
             </TriggerTypeContext.Provider>
           </ResourcesProvider>
         </div>
@@ -946,6 +1026,20 @@ function TriggerCard({
             )}
             {type === "interactive_reply" && (
               <InteractiveReplyConfig config={config} onChange={onConfigChange} t={t} />
+            )}
+            {type === "form_submitted" && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  {t("forms.triggerFormLabel")}
+                </label>
+                <FormSelect
+                  value={(config.form_id as string) ?? ""}
+                  onChange={(v) => onConfigChange({ ...config, form_id: v || undefined })}
+                  allowAny
+                  t={t}
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">{t("forms.triggerHint")}</p>
+              </div>
             )}
             {type === "tag_added" && (
               <div>
@@ -1563,6 +1657,33 @@ function StepEditor({
           t={t}
         />
       )
+    case "send_form":
+      return (
+        <>
+          <FieldBlock label={t("forms.formLabel")}>
+            <FormSelect value={(cfg.form_id as string) ?? ""} onChange={(v) => set({ form_id: v })} t={t} />
+          </FieldBlock>
+          <FieldBlock label={t("forms.bodyLabel")}>
+            <Textarea
+              value={(cfg.body_text as string) ?? ""}
+              onChange={(e) => set({ body_text: e.target.value })}
+              placeholder={t("forms.bodyPlaceholder")}
+              maxLength={1024}
+              className="bg-muted text-foreground"
+            />
+          </FieldBlock>
+          <FieldBlock label={t("forms.ctaLabel")}>
+            <Input
+              value={(cfg.cta as string) ?? ""}
+              onChange={(e) => set({ cta: e.target.value })}
+              placeholder={t("forms.ctaPlaceholder")}
+              maxLength={30}
+              className="bg-muted text-foreground"
+            />
+          </FieldBlock>
+          <p className="text-[11px] text-muted-foreground">{t("forms.windowHint")}</p>
+        </>
+      )
     case "add_tag":
     case "remove_tag":
       return (
@@ -1733,6 +1854,8 @@ function previewFor(
     }
     case "send_template":
       return (step.step_config.template_name as string) || t("preview.pickTemplate")
+    case "send_form":
+      return t("preview.sendForm")
     case "wait": {
       const unit = (step.step_config.unit as string | undefined) ?? ""
       const unitLabel =

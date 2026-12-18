@@ -283,6 +283,7 @@ function countButtonsByType(
     URL: 0,
     PHONE_NUMBER: 0,
     COPY_CODE: 0,
+    FLOW: 0,
   };
   for (const b of buttons) counts[b.type]++;
   return counts;
@@ -309,6 +310,10 @@ export function validateButtons(buttons: TemplateButton[] | undefined): void {
         got: counts.PHONE_NUMBER,
       }),
     );
+  }
+  // Meta allows one Form (FLOW) button per template.
+  if (counts.FLOW > 1) {
+    throw new Error(t('tooManyFlowButtons', { max: 1, got: counts.FLOW }));
   }
   if (counts.COPY_CODE > TEMPLATE_LIMITS.maxCopyCodeButtons) {
     throw new Error(
@@ -397,6 +402,11 @@ export function validateButtons(buttons: TemplateButton[] | undefined): void {
           throw new Error(
             t('copyCodeButtonMissingExample', { n: i + 1 }),
           );
+        }
+        break;
+      case 'FLOW':
+        if (!b.form_id?.trim()) {
+          throw new Error(t('flowButtonMissingForm', { n: i + 1 }));
         }
         break;
     }

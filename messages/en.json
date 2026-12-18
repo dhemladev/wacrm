@@ -42,7 +42,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "forms": "Forms"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -440,7 +441,18 @@
         "document": "document",
         "audio": "audio"
       },
-      "uploadFailed": "Upload failed."
+      "uploadFailed": "Upload failed.",
+      "sendForm": "WhatsApp Form",
+      "form": {
+        "title": "Send a WhatsApp Form",
+        "none": "No published forms yet. Create and publish one on the Forms page.",
+        "bodyPlaceholder": "Message above the button (optional)",
+        "ctaPlaceholder": "Button label, e.g. Book a demo (optional)",
+        "cancel": "Cancel",
+        "send": "Send form",
+        "sent": "Form sent",
+        "failed": "Could not send the form."
+      }
     },
     "bubble": {
       "photo": "Photo",
@@ -1274,7 +1286,8 @@
         "wait": "Wait",
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
-        "close_conversation": "Close Conversation"
+        "close_conversation": "Close Conversation",
+        "send_form": "Send Form"
       },
       "triggers": {
         "new_message_received": {
@@ -1336,6 +1349,10 @@
         "cart_abandoned": {
           "label": "Cart Abandoned (store)",
           "hint": "A Shopify checkout with a phone number was left unfinished"
+        },
+        "form_submitted": {
+          "label": "Form Submitted",
+          "hint": "A customer submitted a WhatsApp Form"
         }
       },
       "trigger": "Trigger",
@@ -1485,7 +1502,22 @@
           "days": "days"
         },
         "when": "when {subject}",
-        "noUrl": "no url"
+        "noUrl": "no url",
+        "sendForm": "Send a WhatsApp Form"
+      },
+      "forms": {
+        "formName": "Form name",
+        "triggerFormLabel": "Form",
+        "triggerHint": "Answers are available as values in the steps (use \"Insert value…\").",
+        "formLabel": "Form",
+        "bodyLabel": "Message above the button",
+        "bodyPlaceholder": "e.g. Tap below to book your demo",
+        "ctaLabel": "Button label",
+        "ctaPlaceholder": "Open form",
+        "windowHint": "Forms can be sent only within 24 hours of the customer's last message. For others, use a template with a Form button.",
+        "anyForm": "Any form",
+        "selectForm": "Select a published form…",
+        "notPublished": "not published"
       }
     }
   },
@@ -2065,7 +2097,11 @@
       },
       "useSuggestedName": "Use \"{name}\" instead",
       "nameTakenLive": "A template named \"{name}\" already exists in {language}. Meta allows one template per name and language: change the name.",
-      "sameTextLive": "This text is the same as your template \"{name}\" in {language}. Meta will refuse it: change the wording."
+      "sameTextLive": "This text is the same as your template \"{name}\" in {language}. Meta will refuse it: change the wording.",
+      "btnForm": "WhatsApp Form",
+      "formButtonPick": "Select a published form…",
+      "formButtonNone": "No published forms yet. Create one on the Forms page first.",
+      "formButtonHint": "Opens the form for anyone who gets this template, even outside 24 hours."
     },
     "roles": {
       "admin": "Admin",
@@ -2946,7 +2982,8 @@
       "conversationNotInAccount": "conversation does not belong to this account",
       "noContactForConversation": "cannot resolve conversation: no contact",
       "noConversation": "cannot send: contact has no existing conversation",
-      "tagAddedNoConversation": "tag_added automation cannot send: contact has no existing conversation"
+      "tagAddedNoConversation": "tag_added automation cannot send: contact has no existing conversation",
+      "needsForm": "send_form needs a form"
     }
   },
   "Validation": {
@@ -3036,7 +3073,8 @@
       "scheduleInvalid": "Schedule must be a 5-field cron expression or a time like 09:30",
       "scheduleTimezoneInvalid": "Unknown timezone",
       "replyIdRequired": "at least one reply id is required",
-      "replyIdsEmpty": "reply ids cannot be empty strings"
+      "replyIdsEmpty": "reply ids cannot be empty strings",
+      "formRequired": "pick a form"
     },
     "templates": {
       "nameRequired": "Template name is required.",
@@ -3095,7 +3133,9 @@
       "carouselBodyExamples": "Card {n}: give a sample value for every variable in the card text.",
       "carouselButtonsCount": "Card {n}: add 1 or {max} buttons (quick reply, link or phone).",
       "carouselNoTracking": "Card {n}: click tracking is not available on carousel cards yet.",
-      "carouselButtonsMismatch": "Every card must have the same buttons in the same order."
+      "carouselButtonsMismatch": "Every card must have the same buttons in the same order.",
+      "tooManyFlowButtons": "A template can have only {max} Form button (found {got}).",
+      "flowButtonMissingForm": "Button {n}: pick a form."
     },
     "interactive": {
       "buttonCount": "Interactive button message requires 1-{max} buttons (got {got}).",
@@ -3326,5 +3366,119 @@
     "stopConfirmation": "You have been unsubscribed and will not receive further messages from us. Reply START to subscribe again.",
     "startConfirmation": "You are subscribed again. Reply STOP at any time to unsubscribe.",
     "contactOptedOut": "Contact has opted out (replied STOP)"
+  },
+  "Forms": {
+    "title": "WhatsApp Forms",
+    "subtitle": "Build forms customers fill in without leaving WhatsApp: leads, appointments, feedback. Answers are saved to the contact and can start automations.",
+    "newForm": "New form",
+    "emptyTitle": "No forms yet",
+    "emptyBody": "Create a form, publish it to WhatsApp, then send it from the inbox, an automation or a template button.",
+    "questions": "{count, plural, one {# question} other {# questions}}",
+    "responsesCount": "{count, plural, =0 {No responses} one {# response} other {# responses}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{name}\" and its {count} responses? Customers who still have it in a chat will see it as closed.",
+    "deleteFailed": "Could not delete the form.",
+    "deleted": "Form deleted",
+    "howTitle": "How it works",
+    "how1": "1. Build the form and publish it. WhatsApp checks it in a few seconds; your business must be verified with Meta.",
+    "how2": "2. Send it: inbox (+ → WhatsApp Form) within 24 hours of the customer's last message, an automation step \"Send Form\", or a template with a Form button for anyone.",
+    "how3": "3. Answers appear in the chat and here, are saved to the contact, and can start a \"Form Submitted\" automation.",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "deprecated": "Closed"
+    },
+    "issueAt": "Question {n}: {text}",
+    "issues": {
+      "nameRequired": "Give the form a name.",
+      "nameTooLong": "The name can be at most {max} characters.",
+      "titleTooLong": "The title can be at most {max} characters.",
+      "introTooLong": "The intro can be at most {max} characters.",
+      "submitRequired": "Add a label for the submit button.",
+      "submitTooLong": "The submit button label can be at most {max} characters.",
+      "noFields": "Add at least one question.",
+      "tooManyFields": "A form can have at most {max} questions.",
+      "tooManyOptins": "A form can have at most {max} consent boxes.",
+      "labelRequired": "add the question text.",
+      "labelTooLong": "WhatsApp allows at most {max} characters for this question type.",
+      "helperTooLong": "the hint can be at most {max} characters.",
+      "badFieldId": "the question key is invalid. Retype the question text.",
+      "duplicateFieldId": "two questions have the same key. Change one question text.",
+      "needsOptions": "add at least one choice.",
+      "tooManyOptions": "at most {max} choices.",
+      "optionEmpty": "remove the empty choice line.",
+      "optionTooLong": "each choice can be at most {max} characters.",
+      "duplicateOption": "two choices are the same.",
+      "badSaveTo": "this answer cannot be saved to that contact field."
+    },
+    "back": "Back",
+    "editTitle": "Edit form",
+    "saveDraft": "Save draft",
+    "saveAndPublish": "Save and publish",
+    "saveAndRepublish": "Save and republish",
+    "saveFailed": "Could not save the form.",
+    "publishFailed": "Could not publish the form.",
+    "publishedToast": "Form published. You can send it now.",
+    "republishedToast": "Changes published.",
+    "savedToast": "Draft saved",
+    "fields": {
+      "name": "Form name (only you see this)",
+      "namePlaceholder": "e.g. Demo booking",
+      "category": "Type",
+      "title": "Title shown on the form",
+      "titlePlaceholder": "Form title",
+      "submit": "Submit button",
+      "intro": "Intro text (optional)",
+      "introPlaceholder": "A line or two above the questions"
+    },
+    "categories": {
+      "LEAD_GENERATION": "Lead capture",
+      "APPOINTMENT_BOOKING": "Appointment booking",
+      "CONTACT_US": "Contact us",
+      "CUSTOMER_SUPPORT": "Customer support",
+      "SURVEY": "Survey / feedback",
+      "SIGN_UP": "Sign-up",
+      "SIGN_IN": "Sign-in",
+      "OTHER": "Other"
+    },
+    "types": {
+      "text": "Short answer",
+      "email": "Email",
+      "phone": "Phone number",
+      "number": "Number",
+      "paragraph": "Paragraph",
+      "dropdown": "Dropdown",
+      "radio": "Single choice",
+      "checkbox": "Multiple choice",
+      "date": "Date",
+      "optin": "Consent tick box"
+    },
+    "required": "Required",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeQuestion": "Remove question",
+    "labelPlaceholder": "Question",
+    "optinPlaceholder": "I agree to receive updates on WhatsApp",
+    "helperPlaceholder": "Hint under the box (optional)",
+    "optionsLabel": "Choices, one per line",
+    "optionsHint": "Up to {max} choices, {len} characters each.",
+    "saveTo": "Also save to",
+    "saveToNone": "Don't save to the contact",
+    "saveToName": "Contact name",
+    "saveToEmail": "Contact email",
+    "saveToCustom": "Custom field: {name}",
+    "addQuestion": "Add question",
+    "republishNote": "This form is live: saving publishes the change to WhatsApp. Forms already sent show the new version.",
+    "preview": "Preview",
+    "optional": "optional",
+    "choose": "Choose",
+    "yes": "Yes",
+    "no": "No",
+    "responsesTitle": "Responses: {name}",
+    "downloadCsv": "Download CSV",
+    "noResponses": "No responses yet.",
+    "submitted": "Submitted",
+    "contact": "Contact"
   }
 }

@@ -29,8 +29,10 @@ export interface MetaComponent {
 }
 
 interface MetaButtonPayload {
-  type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' | 'COPY_CODE';
+  type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' | 'COPY_CODE' | 'FLOW';
   text: string;
+  flow_id?: string;
+  flow_action?: 'navigate';
   url?: string;
   phone_number?: string;
   example?: string[];
@@ -105,6 +107,9 @@ function buildButtonPayload(b: TemplateButton): MetaButtonPayload {
       return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone_number };
     case 'COPY_CODE':
       return { type: 'COPY_CODE', text: b.text, example: [b.example] };
+    case 'FLOW':
+      // Opens the form's only screen (Meta's default first entry screen).
+      return { type: 'FLOW', text: b.text, flow_id: b.flow_id, flow_action: 'navigate' };
   }
 }
 

@@ -146,6 +146,8 @@ function emptyButton(type: TemplateButton['type']): TemplateButton {
       return { type: 'PHONE_NUMBER', text: '', phone_number: '' };
     case 'COPY_CODE':
       return { type: 'COPY_CODE', text: '', example: '' };
+    case 'FLOW':
+      return { type: 'FLOW', text: '', form_id: '' };
   }
 }
 
@@ -155,6 +157,9 @@ export function TemplateManager() {
   const clickTrackingAllowed = !platformAccess || hasFeature(platformAccess, 'click_tracking');
   const carouselAllowed = !platformAccess || hasFeature(platformAccess, 'carousel');
   const aiWriterAllowed = !platformAccess || hasFeature(platformAccess, 'ai');
+  const formsAllowed = !platformAccess || hasFeature(platformAccess, 'whatsapp_forms');
+  // Telesure R4: published WhatsApp Forms, for the Form button.
+  const [publishedForms, setPublishedForms] = useState<{ id: string; name: string }[]>([]);
 
   // Meta's category ids (stored as-is) → display label in the UI language.
   const categoryLabel = (category: string) =>
@@ -256,6 +261,23 @@ export function TemplateManager() {
     fetchTemplates(accountId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id, accountId]);
+
+  useEffect(() => {
+    if (!accountId || !formsAllowed) return;
+    let alive = true;
+    supabase
+      .from('whatsapp_forms')
+      .select('id, name')
+      .eq('status', 'published')
+      .order('name')
+      .then(({ data }) => {
+        if (alive) setPublishedForms((data as { id: string; name: string }[] | null) ?? []);
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, formsAllowed]);
 
   async function fetchTemplates(acctId: string) {
     try {
@@ -470,6 +492,7 @@ export function TemplateManager() {
     phone_number?: string;
     example?: string;
     destination?: string;
+    form_id?: string;
   };
 
   // Telesure click tracking: a tracked URL button is sent to Meta as
@@ -532,6 +555,13 @@ export function TemplateManager() {
             ...current,
             ...(patch.text !== undefined && { text: patch.text }),
             ...(patch.example !== undefined && { example: patch.example }),
+          };
+          break;
+        case 'FLOW':
+          next[index] = {
+            ...current,
+            ...(patch.text !== undefined && { text: patch.text }),
+            ...(patch.form_id !== undefined && { form_id: patch.form_id }),
           };
           break;
       }
@@ -1212,6 +1242,14 @@ export function TemplateManager() {
                             >
                               {t('btnCopyCode')}
                             </SelectItem>
+                            {(formsAllowed || btn.type === 'FLOW') && (
+                              <SelectItem
+                                value="FLOW"
+                                className="text-popover-foreground focus:bg-muted focus:text-popover-foreground"
+                              >
+                                {t('btnForm')}
+                              </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                         <Input
@@ -1292,6 +1330,25 @@ export function TemplateManager() {
                           }
                           className="bg-muted border-border text-foreground placeholder:text-muted-foreground h-8 text-xs"
                         />
+                      )}
+                      {btn.type === 'FLOW' && (
+                        <div className="space-y-1 pl-1">
+                          <select
+                            value={btn.form_id}
+                            onChange={(e) => updateButton(i, { form_id: e.target.value })}
+                            className="h-8 w-full rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                          >
+                            <option value="">{t('formButtonPick')}</option>
+                            {publishedForms.map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.name}
+                              </option>
+                            ))}
+                          </select>
+                          <p className="text-[11px] text-muted-foreground">
+                            {publishedForms.length === 0 ? t('formButtonNone') : t('formButtonHint')}
+                          </p>
+                        </div>
                       )}
                       {btn.type === 'COPY_CODE' && (
                         <Input

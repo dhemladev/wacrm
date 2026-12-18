@@ -354,7 +354,12 @@ export type TemplateButton =
       destination?: string;
     }
   | { type: 'PHONE_NUMBER'; text: string; phone_number: string }
-  | { type: 'COPY_CODE'; text: string; example: string };
+  | { type: 'COPY_CODE'; text: string; example: string }
+  /**
+   * Telesure R4: opens a WhatsApp Form. `form_id` is ours; `flow_id` is
+   * Meta's (filled in by the submit route from the published form).
+   */
+  | { type: 'FLOW'; text: string; form_id: string; flow_id?: string };
 
 /** Buttons allowed on a carousel card (Meta: up to 2 per card). */
 export type CarouselButton = Extract<TemplateButton, { type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' }>;
@@ -540,13 +545,16 @@ export type AutomationTriggerType =
   | 'order_shipped'
   | 'order_delivered'
   | 'order_cancelled'
-  | 'cart_abandoned';
+  | 'cart_abandoned'
+  // Telesure R4: a customer submitted a WhatsApp Form.
+  | 'form_submitted';
 
 export type AutomationStepType =
   | 'send_message'
   | 'send_buttons'
   | 'send_list'
   | 'send_template'
+  | 'send_form'
   | 'add_tag'
   | 'remove_tag'
   | 'assign_conversation'
@@ -586,6 +594,11 @@ export interface TimeBasedTriggerConfig {
   tag_id?: string;
 }
 
+/** Telesure R4: empty form_id = any form. */
+export interface FormSubmittedTriggerConfig {
+  form_id?: string;
+}
+
 export interface InteractiveReplyTriggerConfig {
   /** Button / list-row ids to match, exact. Any one matching fires. */
   reply_ids: string[];
@@ -623,6 +636,13 @@ export interface SendTemplateStepConfig {
   template_name: string;
   language?: string;
   variables?: Record<string, string>;
+}
+
+/** Telesure R4: send a published WhatsApp Form (inside the 24h window). */
+export interface SendFormStepConfig {
+  form_id: string;
+  body_text?: string;
+  cta?: string;
 }
 
 export interface TagStepConfig {
@@ -685,6 +705,7 @@ export type AutomationStepConfig =
   | SendButtonsStepConfig
   | SendListStepConfig
   | SendTemplateStepConfig
+  | SendFormStepConfig
   | TagStepConfig
   | AssignConversationStepConfig
   | UpdateContactFieldStepConfig

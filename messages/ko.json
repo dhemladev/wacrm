@@ -42,7 +42,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "forms": "양식"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -440,7 +441,18 @@
         "document": "문서",
         "audio": "오디오"
       },
-      "uploadFailed": "업로드에 실패했습니다."
+      "uploadFailed": "업로드에 실패했습니다.",
+      "sendForm": "WhatsApp 양식",
+      "form": {
+        "title": "WhatsApp 양식 보내기",
+        "none": "No published forms yet. Create and publish one on the Forms page.",
+        "bodyPlaceholder": "Message above the button (optional)",
+        "ctaPlaceholder": "Button label, e.g. Book a demo (optional)",
+        "cancel": "취소",
+        "send": "양식 보내기",
+        "sent": "Form sent",
+        "failed": "Could not send the form."
+      }
     },
     "bubble": {
       "photo": "사진",
@@ -1274,7 +1286,8 @@
         "wait": "대기",
         "condition": "조건 (If/Else)",
         "send_webhook": "웹훅 보내기",
-        "close_conversation": "대화 닫기"
+        "close_conversation": "대화 닫기",
+        "send_form": "양식 보내기"
       },
       "triggers": {
         "new_message_received": {
@@ -1336,6 +1349,10 @@
         "cart_abandoned": {
           "label": "장바구니 이탈 (스토어)",
           "hint": "전화번호가 있는 Shopify 결제가 완료되지 않음"
+        },
+        "form_submitted": {
+          "label": "양식 제출됨",
+          "hint": "고객이 WhatsApp 양식을 제출했습니다"
         }
       },
       "trigger": "트리거",
@@ -1485,7 +1502,22 @@
           "days": "일"
         },
         "when": "{subject} 조건",
-        "noUrl": "URL 없음"
+        "noUrl": "URL 없음",
+        "sendForm": "Send a WhatsApp Form"
+      },
+      "forms": {
+        "formName": "Form name",
+        "triggerFormLabel": "Form",
+        "triggerHint": "Answers are available as values in the steps (use \"Insert value…\").",
+        "formLabel": "Form",
+        "bodyLabel": "Message above the button",
+        "bodyPlaceholder": "e.g. Tap below to book your demo",
+        "ctaLabel": "Button label",
+        "ctaPlaceholder": "Open form",
+        "windowHint": "Forms can be sent only within 24 hours of the customer's last message. For others, use a template with a Form button.",
+        "anyForm": "Any form",
+        "selectForm": "Select a published form…",
+        "notPublished": "not published"
       }
     }
   },
@@ -2065,7 +2097,11 @@
       },
       "useSuggestedName": "\"{name}\" 사용",
       "nameTakenLive": "{language}에 \"{name}\" 템플릿이 이미 있습니다. Meta는 이름과 언어마다 템플릿 하나만 허용합니다. 이름을 바꾸세요.",
-      "sameTextLive": "이 텍스트는 {language}의 \"{name}\" 템플릿과 같습니다. Meta가 거절하므로 문구를 바꾸세요."
+      "sameTextLive": "이 텍스트는 {language}의 \"{name}\" 템플릿과 같습니다. Meta가 거절하므로 문구를 바꾸세요.",
+      "btnForm": "WhatsApp 양식",
+      "formButtonPick": "Select a published form…",
+      "formButtonNone": "No published forms yet. Create one on the Forms page first.",
+      "formButtonHint": "Opens the form for anyone who gets this template, even outside 24 hours."
     },
     "roles": {
       "admin": "관리자",
@@ -2946,7 +2982,8 @@
       "conversationNotInAccount": "대화가 이 계정에 속하지 않습니다",
       "noContactForConversation": "대화를 확인할 수 없습니다: 연락처 없음",
       "noConversation": "전송할 수 없습니다: 연락처에 기존 대화가 없습니다",
-      "tagAddedNoConversation": "tag_added 자동화가 전송할 수 없습니다: 연락처에 기존 대화가 없습니다"
+      "tagAddedNoConversation": "tag_added 자동화가 전송할 수 없습니다: 연락처에 기존 대화가 없습니다",
+      "needsForm": "send_form needs a form"
     }
   },
   "Validation": {
@@ -3036,7 +3073,8 @@
       "scheduleInvalid": "일정은 5개 필드 cron 식이거나 09:30 같은 시간이어야 합니다",
       "scheduleTimezoneInvalid": "알 수 없는 시간대",
       "replyIdRequired": "응답 ID가 하나 이상 필요합니다",
-      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다"
+      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다",
+      "formRequired": "pick a form"
     },
     "templates": {
       "nameRequired": "템플릿 이름은 필수입니다.",
@@ -3095,7 +3133,9 @@
       "carouselBodyExamples": "카드 {n}: 카드 텍스트의 모든 변수에 예시 값을 입력하세요.",
       "carouselButtonsCount": "카드 {n}: 버튼을 1개 또는 {max}개 추가하세요(빠른 답장, 링크, 전화).",
       "carouselNoTracking": "카드 {n}: 캐러셀 카드에서는 아직 클릭 추적을 사용할 수 없습니다.",
-      "carouselButtonsMismatch": "모든 카드는 같은 버튼을 같은 순서로 가져야 합니다."
+      "carouselButtonsMismatch": "모든 카드는 같은 버튼을 같은 순서로 가져야 합니다.",
+      "tooManyFlowButtons": "A template can have only {max} Form button (found {got}).",
+      "flowButtonMissingForm": "Button {n}: pick a form."
     },
     "interactive": {
       "buttonCount": "인터랙티브 버튼 메시지에는 버튼이 1-{max}개 필요합니다(현재 {got}개).",
@@ -3326,5 +3366,119 @@
     "stopConfirmation": "수신 거부가 완료되어 더 이상 메시지를 받지 않습니다. 다시 구독하려면 START라고 답장하세요.",
     "startConfirmation": "다시 구독되었습니다. 언제든지 STOP이라고 답장하면 수신을 거부할 수 있습니다.",
     "contactOptedOut": "연락처가 수신을 거부했습니다 (STOP 답장)"
+  },
+  "Forms": {
+    "title": "WhatsApp 양식",
+    "subtitle": "고객이 WhatsApp을 떠나지 않고 작성하는 양식을 만드세요: 리드, 예약, 피드백. 답변은 연락처에 저장되며 자동화를 시작할 수 있습니다.",
+    "newForm": "새 양식",
+    "emptyTitle": "아직 양식이 없습니다",
+    "emptyBody": "Create a form, publish it to WhatsApp, then send it from the inbox, an automation or a template button.",
+    "questions": "{count, plural, one {# question} other {# questions}}",
+    "responsesCount": "{count, plural, =0 {No responses} one {# response} other {# responses}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{name}\" and its {count} responses? Customers who still have it in a chat will see it as closed.",
+    "deleteFailed": "Could not delete the form.",
+    "deleted": "Form deleted",
+    "howTitle": "How it works",
+    "how1": "1. Build the form and publish it. WhatsApp checks it in a few seconds; your business must be verified with Meta.",
+    "how2": "2. Send it: inbox (+ → WhatsApp Form) within 24 hours of the customer's last message, an automation step \"Send Form\", or a template with a Form button for anyone.",
+    "how3": "3. Answers appear in the chat and here, are saved to the contact, and can start a \"Form Submitted\" automation.",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "deprecated": "Closed"
+    },
+    "issueAt": "Question {n}: {text}",
+    "issues": {
+      "nameRequired": "Give the form a name.",
+      "nameTooLong": "The name can be at most {max} characters.",
+      "titleTooLong": "The title can be at most {max} characters.",
+      "introTooLong": "The intro can be at most {max} characters.",
+      "submitRequired": "Add a label for the submit button.",
+      "submitTooLong": "The submit button label can be at most {max} characters.",
+      "noFields": "Add at least one question.",
+      "tooManyFields": "A form can have at most {max} questions.",
+      "tooManyOptins": "A form can have at most {max} consent boxes.",
+      "labelRequired": "add the question text.",
+      "labelTooLong": "WhatsApp allows at most {max} characters for this question type.",
+      "helperTooLong": "the hint can be at most {max} characters.",
+      "badFieldId": "the question key is invalid. Retype the question text.",
+      "duplicateFieldId": "two questions have the same key. Change one question text.",
+      "needsOptions": "add at least one choice.",
+      "tooManyOptions": "at most {max} choices.",
+      "optionEmpty": "remove the empty choice line.",
+      "optionTooLong": "each choice can be at most {max} characters.",
+      "duplicateOption": "two choices are the same.",
+      "badSaveTo": "this answer cannot be saved to that contact field."
+    },
+    "back": "Back",
+    "editTitle": "Edit form",
+    "saveDraft": "Save draft",
+    "saveAndPublish": "Save and publish",
+    "saveAndRepublish": "Save and republish",
+    "saveFailed": "Could not save the form.",
+    "publishFailed": "Could not publish the form.",
+    "publishedToast": "Form published. You can send it now.",
+    "republishedToast": "Changes published.",
+    "savedToast": "Draft saved",
+    "fields": {
+      "name": "Form name (only you see this)",
+      "namePlaceholder": "e.g. Demo booking",
+      "category": "Type",
+      "title": "Title shown on the form",
+      "titlePlaceholder": "Form title",
+      "submit": "Submit button",
+      "intro": "Intro text (optional)",
+      "introPlaceholder": "A line or two above the questions"
+    },
+    "categories": {
+      "LEAD_GENERATION": "Lead capture",
+      "APPOINTMENT_BOOKING": "Appointment booking",
+      "CONTACT_US": "Contact us",
+      "CUSTOMER_SUPPORT": "Customer support",
+      "SURVEY": "Survey / feedback",
+      "SIGN_UP": "Sign-up",
+      "SIGN_IN": "Sign-in",
+      "OTHER": "Other"
+    },
+    "types": {
+      "text": "Short answer",
+      "email": "Email",
+      "phone": "Phone number",
+      "number": "Number",
+      "paragraph": "Paragraph",
+      "dropdown": "Dropdown",
+      "radio": "Single choice",
+      "checkbox": "Multiple choice",
+      "date": "Date",
+      "optin": "Consent tick box"
+    },
+    "required": "Required",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeQuestion": "Remove question",
+    "labelPlaceholder": "Question",
+    "optinPlaceholder": "I agree to receive updates on WhatsApp",
+    "helperPlaceholder": "Hint under the box (optional)",
+    "optionsLabel": "Choices, one per line",
+    "optionsHint": "Up to {max} choices, {len} characters each.",
+    "saveTo": "Also save to",
+    "saveToNone": "Don't save to the contact",
+    "saveToName": "Contact name",
+    "saveToEmail": "Contact email",
+    "saveToCustom": "Custom field: {name}",
+    "addQuestion": "Add question",
+    "republishNote": "This form is live: saving publishes the change to WhatsApp. Forms already sent show the new version.",
+    "preview": "Preview",
+    "optional": "optional",
+    "choose": "Choose",
+    "yes": "Yes",
+    "no": "No",
+    "responsesTitle": "Responses: {name}",
+    "downloadCsv": "Download CSV",
+    "noResponses": "No responses yet.",
+    "submitted": "Submitted",
+    "contact": "Contact"
   }
 }
