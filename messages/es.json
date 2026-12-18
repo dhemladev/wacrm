@@ -1868,7 +1868,7 @@
       "templateName": "Nombre de la plantilla",
       "namePlaceholder": "p. ej. order_confirmation",
       "nameFixed": "El nombre es fijo una vez que la plantilla existe en Meta; crea una plantilla nueva para cambiarlo.",
-      "nameHint": "Solo letras minúsculas, dígitos y guiones bajos.",
+      "nameHint": "Solo minúsculas, números y guiones bajos. Las mayúsculas pasan a minúsculas y los espacios a guiones bajos mientras escribes.",
       "category": "Categoría",
       "language": "Idioma",
       "langFixed": "El idioma es fijo una vez que la plantilla existe en Meta.",
@@ -2021,7 +2021,10 @@
         "failed": "No se pudieron escribir borradores. Inténtalo de nuevo.",
         "openAiSettings": "Abrir ajustes del agente de IA",
         "use": "Usar este borrador"
-      }
+      },
+      "useSuggestedName": "Usar \"{name}\"",
+      "nameTakenLive": "Ya existe una plantilla llamada \"{name}\" en {language}. Meta permite una plantilla por nombre e idioma: cambia el nombre.",
+      "sameTextLive": "Este texto es igual a tu plantilla \"{name}\" en {language}. Meta lo rechazará: cambia la redacción."
     },
     "roles": {
       "admin": "Administrador",

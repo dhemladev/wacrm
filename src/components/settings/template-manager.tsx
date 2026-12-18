@@ -60,6 +60,7 @@ import { templateStatusConfig } from '@/lib/template-status';
 import { Switch } from '@/components/ui/switch';
 import { CarouselEditor, emptyCarouselCard } from './carousel-editor';
 import { AiCampaignWriter } from './ai-campaign-writer';
+import { findDuplicateContent, formatTemplateNameInput } from '@/lib/whatsapp/template-errors';
 import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { hasFeature } from '@/lib/platform/access';
 import {
@@ -154,6 +155,7 @@ export function TemplateManager() {
   const clickTrackingAllowed = !platformAccess || hasFeature(platformAccess, 'click_tracking');
   const carouselAllowed = !platformAccess || hasFeature(platformAccess, 'carousel');
   const aiWriterAllowed = !platformAccess || hasFeature(platformAccess, 'ai');
+
   // Meta's category ids (stored as-is) → display label in the UI language.
   const categoryLabel = (category: string) =>
     t.has(`categoryLabels.${category}`) ? t(`categoryLabels.${category}`) : category;
@@ -164,6 +166,8 @@ export function TemplateManager() {
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Last submit error, kept on screen in the form until the next try.
+  const [submitError, setSubmitError] = useState<{ message: string; suggestion?: string } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [form, setForm] = useState<TemplateFormData>(emptyForm);
   // Non-null when the dialog is editing an existing row — switches the
@@ -172,6 +176,37 @@ export function TemplateManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const editingTemplate = templates.find((template) => template.id === editingId);
+  // Live duplicate warnings (Meta: one template per name + language, and
+  // no two templates with the same text in a language).
+  const nameTaken = useMemo(() => {
+    if (editingId || !form.name) return null;
+    return (
+      templates.find(
+        (tpl) =>
+          tpl.name === form.name &&
+          tpl.language === form.language &&
+          !(tpl.status === 'DRAFT' && !tpl.meta_template_id),
+      ) ?? null
+    );
+  }, [templates, form.name, form.language, editingId]);
+  const sameTextAs = useMemo(
+    () =>
+      findDuplicateContent(
+        form.body_text,
+        form.language,
+        templates.map((tpl) => ({
+          id: tpl.id,
+          name: tpl.name,
+          language: tpl.language ?? '',
+          status: tpl.status ?? null,
+          body_text: tpl.body_text,
+          meta_template_id: tpl.meta_template_id ?? null,
+        })),
+        editingId,
+      ),
+    [templates, form.body_text, form.language, editingId],
+  );
+
   const categoryLocked =
     editingTemplate !== undefined && !canEditTemplateCategory(editingTemplate.status);
   // Template selected for the confirm-delete dialog. The destructive
@@ -280,6 +315,7 @@ export function TemplateManager() {
   }
 
   function openEdit(template: MessageTemplate) {
+    setSubmitError(null);
     setEditingId(template.id);
     setForm({
       name: template.name,
@@ -299,6 +335,7 @@ export function TemplateManager() {
   }
 
   function openCreate() {
+    setSubmitError(null);
     setEditingId(null);
     setForm(emptyForm);
     setDialogOpen(true);
@@ -310,6 +347,7 @@ export function TemplateManager() {
     if (form.category === 'Authentication') return;
     try {
       setSubmitting(true);
+      setSubmitError(null);
       const isEdit = editingId !== null;
       const url = isEdit
         ? `/api/whatsapp/templates/${editingId}`
@@ -321,9 +359,13 @@ export function TemplateManager() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(
-          data?.error || t(isEdit ? 'editFailedHttp' : 'submitFailedHttp', { status: res.status }),
-        );
+        const message =
+          data?.error || t(isEdit ? 'editFailedHttp' : 'submitFailedHttp', { status: res.status });
+        setSubmitError({
+          message,
+          suggestion: typeof data?.suggestion === 'string' ? data.suggestion : undefined,
+        });
+        throw new Error(message);
       }
       // Refresh first, then close — re-opening the dialog
       // immediately should not show a stale list.
@@ -787,7 +829,7 @@ export function TemplateManager() {
               <Input
                 placeholder={t('namePlaceholder')}
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm({ ...form, name: formatTemplateNameInput(e.target.value) })}
                 disabled={editingId !== null}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
               />
@@ -796,6 +838,11 @@ export function TemplateManager() {
                   ? t('nameFixed')
                   : t('nameHint')}
               </p>
+              {nameTaken && (
+                <p className="text-[11px] text-red-400">
+                  {t('nameTakenLive', { name: form.name, language: form.language })}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -1044,6 +1091,11 @@ export function TemplateManager() {
               <p className="text-[11px] text-muted-foreground">
                 {t.raw('bodyHint')}
               </p>
+              {sameTextAs && (
+                <p className="text-[11px] text-red-400">
+                  {t('sameTextLive', { name: sameTextAs.name, language: form.language })}
+                </p>
+              )}
 
               {bodyVarCount > 0 && (
                 <div className="space-y-1.5 pt-1">
@@ -1257,6 +1309,32 @@ export function TemplateManager() {
               )}
             </div>
           </div>
+
+          {submitError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded border border-red-700/40 bg-red-950/30 px-3 py-2 text-xs text-red-300"
+            >
+              <AlertCircle className="size-4 mt-0.5 shrink-0" />
+              <div className="space-y-1.5">
+                <p>{submitError.message}</p>
+                {submitError.suggestion && !editingId && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      setForm((prev) => ({ ...prev, name: submitError.suggestion ?? prev.name }));
+                      setSubmitError(null);
+                    }}
+                  >
+                    {t('useSuggestedName', { name: submitError.suggestion })}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
 
           <DialogFooter className="bg-popover border-border">
             <Button

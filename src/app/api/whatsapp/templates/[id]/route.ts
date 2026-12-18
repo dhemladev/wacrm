@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server'
 import {
+  duplicateContentMessage,
+  explainTemplateError,
+  findDuplicateContent,
+  type ExistingTemplateLite,
+} from '@/lib/whatsapp/template-errors'
+import {
   ForbiddenError,
   UnauthorizedError,
   toErrorResponse,
@@ -139,6 +145,24 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
     const trackingDenied = await templateFeaturesDenied(accountId, payload)
     if (trackingDenied) return trackingDenied
 
+    // Meta refuses a second template with the same text in a language.
+    const { data: siblings } = await supabase
+      .from('message_templates')
+      .select('id, name, language, status, body_text, meta_template_id')
+      .eq('account_id', accountId)
+      .eq('language', existing.language)
+      .returns<ExistingTemplateLite[]>()
+    const sameText = findDuplicateContent(payload.body_text, existing.language, siblings ?? [], existing.id)
+    if (sameText) {
+      return NextResponse.json(
+        {
+          error: duplicateContentMessage({ language: existing.language, other: sameText }),
+          code: 'duplicate_content',
+        },
+        { status: 409 },
+      )
+    }
+
     const categoryChanged = payload.category !== existing.category
     if (categoryChanged && !canEditTemplateCategory(existing.status)) {
       return NextResponse.json(
@@ -182,7 +206,10 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
           category: categoryChanged ? metaPayload.category : undefined,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaEditFailed')
+        const message =
+          e instanceof Error
+            ? explainTemplateError(e, { name: existing.name, language: existing.language })
+            : t('templates.metaEditFailed')
         await supabase
           .from('message_templates')
           .update({

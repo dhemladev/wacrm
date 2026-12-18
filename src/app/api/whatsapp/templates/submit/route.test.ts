@@ -45,6 +45,13 @@ function makeSupabaseMock() {
     }
     b.single = vi.fn(async () => result())
     b.maybeSingle = vi.fn(async () => result())
+    // Account-wide template list (duplicate name/text checks).
+    b.returns = vi.fn(async () => ({
+      data: existingTemplate
+        ? [{ name: 'order_update', language: 'en_US', body_text: null, ...existingTemplate }]
+        : [],
+      error: null,
+    }))
     return b
   }
 
@@ -104,6 +111,34 @@ afterEach(() => {
 })
 
 describe('POST /api/whatsapp/templates/submit', () => {
+  it('refuses a duplicate name with a specific message and a free name to use', async () => {
+    existingTemplate = { id: 'tpl-9', status: 'APPROVED', meta_template_id: 'meta-9' }
+    const res = await submit()
+    expect(res.status).toBe(409)
+    const body = await res.json()
+    expect(body.code).toBe('duplicate_name')
+    expect(body.suggestion).toBe('order_update_v2')
+    expect(body.error).toContain('"order_update" in English (en_US) already exists in this account (approved)')
+    expect(writes).toHaveLength(0)
+  })
+
+  it('refuses text that matches another template in the same language before calling Meta', async () => {
+    existingTemplate = {
+      id: 'tpl-8',
+      name: 'shipping_note',
+      status: 'APPROVED',
+      meta_template_id: 'meta-8',
+      body_text: 'Your  ORDER shipped.',
+    }
+    const res = await submit()
+    expect(res.status).toBe(409)
+    const body = await res.json()
+    expect(body.code).toBe('duplicate_content')
+    expect(body.error).toContain('same as your template "shipping_note"')
+    expect(submitMessageTemplate).not.toHaveBeenCalled()
+    expect(writes).toHaveLength(0)
+  })
+
   it('inserts a new template with the caller as author', async () => {
     const res = await submit()
 

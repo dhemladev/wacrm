@@ -75,6 +75,8 @@ function makeSupabaseMock() {
     b.single = vi.fn(async () => result())
     b.maybeSingle = vi.fn(async () => result())
     b.then = (resolve: (v: unknown) => unknown) => resolve(result())
+    // Same-language template list (duplicate text check).
+    b.returns = vi.fn(async () => ({ data: templateRow ? [templateRow] : [], error: null }))
     return b
   }
 

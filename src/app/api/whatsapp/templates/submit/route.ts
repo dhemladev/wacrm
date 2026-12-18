@@ -22,6 +22,14 @@ import {
   templateFeaturesDenied,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
+import {
+  duplicateContentMessage,
+  duplicateNameMessage,
+  explainTemplateError,
+  findDuplicateContent,
+  suggestTemplateName,
+  type ExistingTemplateLite,
+} from '@/lib/whatsapp/template-errors'
 
 const t = getT('Api')
 
@@ -63,18 +71,13 @@ function isUnsubmittedDraft(existing: ExistingTemplate) {
   return existing.meta_template_id === null && (existing.status ?? 'DRAFT') === 'DRAFT'
 }
 
-async function findExistingTemplate(
-  supabase: SupabaseClient,
-  accountId: string,
-  payload: TemplatePayload,
-) {
+/** Every template in the account, for the duplicate checks. */
+async function listAccountTemplates(supabase: SupabaseClient, accountId: string) {
   return supabase
     .from('message_templates')
-    .select('id, status, meta_template_id')
+    .select('id, name, language, status, body_text, meta_template_id')
     .eq('account_id', accountId)
-    .eq('name', payload.name)
-    .eq('language', payload.language)
-    .maybeSingle<ExistingTemplate>()
+    .returns<ExistingTemplateLite[]>()
 }
 
 async function saveTemplateRow(
@@ -148,26 +151,45 @@ export async function POST(request: Request) {
     const trackingDenied = await templateFeaturesDenied(accountId, payload)
     if (trackingDenied) return trackingDenied
 
-    const { data: existing, error: existingErr } = await findExistingTemplate(
-      supabase,
-      accountId,
-      payload,
-    )
+    const { data: allTemplates, error: existingErr } = await listAccountTemplates(supabase, accountId)
     if (existingErr) {
       return NextResponse.json({ error: t('templates.submitFailed') }, { status: 500 })
     }
+    const templates = allTemplates ?? []
+    const suggestion = suggestTemplateName(
+      payload.name,
+      templates.filter((tpl) => tpl.language === payload.language).map((tpl) => tpl.name),
+    )
+    const existing =
+      templates.find((tpl) => tpl.name === payload.name && tpl.language === payload.language) ?? null
     if (existing && !isUnsubmittedDraft(existing)) {
       return NextResponse.json(
         {
-          error: t('templates.alreadyExists', {
+          error: duplicateNameMessage({
             name: payload.name,
             language: payload.language,
+            status: existing.status,
+            suggestion,
           }),
+          code: 'duplicate_name',
+          suggestion,
         },
         { status: 409 },
       )
     }
     const existingDraftId = existing?.id ?? null
+
+    // Meta refuses a second template with the same text in a language.
+    const sameText = findDuplicateContent(payload.body_text, payload.language, templates, existingDraftId)
+    if (sameText) {
+      return NextResponse.json(
+        {
+          error: duplicateContentMessage({ language: payload.language, other: sameText }),
+          code: 'duplicate_content',
+        },
+        { status: 409 },
+      )
+    }
 
     const dryRun = isTemplatesDryRun()
 
@@ -206,7 +228,10 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id
         metaStatus = meta.status
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaSubmitFailed')
+        const message =
+          e instanceof Error
+            ? explainTemplateError(e, { name: payload.name, language: payload.language, suggestion })
+            : t('templates.metaSubmitFailed')
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await saveTemplateRow(
@@ -219,7 +244,8 @@ export async function POST(request: Request) {
             submissionError: message,
           }),
         )
-        const isRateLimit = /\b429\b/.test(message)
+        const isRateLimit =
+          /\b429\b/.test(message) || (e as { httpStatus?: number }).httpStatus === 429
         return NextResponse.json(
           {
             error: isRateLimit

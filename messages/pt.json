@@ -1868,7 +1868,7 @@
       "templateName": "Nome do modelo",
       "namePlaceholder": "ex.: order_confirmation",
       "nameFixed": "O nome é fixo depois que o modelo existe na Meta — crie um novo modelo para alterá-lo.",
-      "nameHint": "Somente letras minúsculas, dígitos e sublinhados (_).",
+      "nameHint": "Apenas letras minúsculas, números e sublinhados. Maiúsculas viram minúsculas e espaços viram sublinhados enquanto você digita.",
       "category": "Categoria",
       "language": "Idioma",
       "langFixed": "O idioma é fixo depois que o modelo existe na Meta.",
@@ -2021,7 +2021,10 @@
         "failed": "Não foi possível escrever rascunhos. Tente novamente.",
         "openAiSettings": "Abrir configurações do agente de IA",
         "use": "Usar este rascunho"
-      }
+      },
+      "useSuggestedName": "Usar \"{name}\"",
+      "nameTakenLive": "Já existe um modelo chamado \"{name}\" em {language}. A Meta permite um modelo por nome e idioma: mude o nome.",
+      "sameTextLive": "Este texto é igual ao seu modelo \"{name}\" em {language}. A Meta vai recusar: mude o texto."
     },
     "roles": {
       "admin": "Administrador",

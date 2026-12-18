@@ -1868,7 +1868,7 @@
       "templateName": "Template Name",
       "namePlaceholder": "e.g. order_confirmation",
       "nameFixed": "Name is fixed once a template exists on Meta — create a new template to change it.",
-      "nameHint": "Lowercase letters, digits, and underscores only.",
+      "nameHint": "Lowercase letters, digits and underscores only. Capitals become lowercase and spaces become underscores as you type.",
       "category": "Category",
       "language": "Language",
       "langFixed": "Language is fixed once a template exists on Meta.",
@@ -2021,7 +2021,10 @@
         "failed": "Could not write drafts. Try again.",
         "openAiSettings": "Open AI agent settings",
         "use": "Use this draft"
-      }
+      },
+      "useSuggestedName": "Use \"{name}\" instead",
+      "nameTakenLive": "A template named \"{name}\" already exists in {language}. Meta allows one template per name and language: change the name.",
+      "sameTextLive": "This text is the same as your template \"{name}\" in {language}. Meta will refuse it: change the wording."
     },
     "roles": {
       "admin": "Admin",
