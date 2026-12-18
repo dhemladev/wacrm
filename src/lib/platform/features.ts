@@ -15,6 +15,7 @@ export type PlanFeature =
   | 'carousel'
   | 'store_integrations'
   | 'whatsapp_forms'
+  | 'ad_conversions'
   | 'automations'
   | 'flows'
   | 'ai'

@@ -328,6 +328,20 @@
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
       }
+    },
+    "ads": {
+      "title": "Anuncios de clic a WhatsApp",
+      "description": "Contacts from ads in the last {days, plural, one {day} other {# days}}",
+      "empty": "No contacts came from Click-to-WhatsApp ads in this period.",
+      "ad": "Ad",
+      "leads": "Leads",
+      "replied": "Replied",
+      "deals": "Deals",
+      "won": "Won",
+      "revenue": "Revenue",
+      "unknownAd": "Unknown ad",
+      "adId": "Ad {id}",
+      "openAd": "Open ad"
     }
   },
   "Inbox": {
@@ -2231,7 +2245,8 @@
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
       "api": "Claves de API",
-      "store": "Integraciones de tienda"
+      "store": "Integraciones de tienda",
+      "ads": "Anuncios y conversiones"
     },
     "groups": {
       "account": "Cuenta",
@@ -2583,6 +2598,43 @@
         "woo1": "En WordPress, abre WooCommerce → Ajustes → Avanzado → API REST y pulsa Añadir clave.",
         "woo2": "Ponle un nombre (por ejemplo \"Telesure WACRM\"), elige un administrador, permisos Lectura/Escritura y pulsa Generar clave API.",
         "woo3": "Copia la consumer key (ck_…) y el consumer secret (cs_…) y pégalos abajo con la dirección de tu tienda."
+      }
+    },
+    "ads": {
+      "title": "Anuncios y conversiones",
+      "description": "See which Click-to-WhatsApp ads bring leads and sales, and tell Meta about your conversions so your ads find more people like your buyers.",
+      "reportTitle": "Ad results",
+      "reportBody": "Contacts who message you from a Click-to-WhatsApp ad are grouped by ad on the Dashboard (Click-to-WhatsApp ads), with deals and revenue. Nothing to set up.",
+      "locked": "Sending conversions to Meta is not in your plan. Contact Telesure to upgrade.",
+      "enable": "Send conversions to Meta",
+      "enableHint": "Uses Meta's Conversions API for WhatsApp. Only contacts who came from an ad are sent, identified by the ad click id. Phone numbers are not sent.",
+      "lastSent": "Last sent to Meta: {time}",
+      "whatToSend": "What to send",
+      "lead": "Lead (LeadSubmitted)",
+      "leadHint": "When someone first messages you from an ad.",
+      "qualified": "Qualified lead (QualifiedLead)",
+      "qualifiedHint": "When a deal for an ad contact enters one of these pipeline stages:",
+      "noStages": "No pipeline stages yet. Create a pipeline first.",
+      "purchase": "Purchase from a won deal",
+      "purchaseHint": "When a deal for an ad contact is marked won, with the deal value.",
+      "storeOrders": "Purchase from store orders",
+      "storeOrdersHint": "When an ad contact places an order in your connected Shopify or WooCommerce store.",
+      "viewOnly": "Only owners and admins can change these settings.",
+      "permissionNote": "Your WhatsApp access token needs Meta's whatsapp_business_manage_events permission. Events are sent every 5 minutes and must reach Meta within 7 days.",
+      "recent": "Recent events",
+      "noEvents": "No events yet.",
+      "saved": "Saved",
+      "saveFailed": "Could not save.",
+      "events": {
+        "LeadSubmitted": "Lead",
+        "QualifiedLead": "Qualified lead",
+        "Purchase": "Purchase"
+      },
+      "status": {
+        "pending": "Waiting",
+        "sent": "Sent",
+        "failed": "Failed",
+        "skipped": "Not sent"
       }
     }
   },

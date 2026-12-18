@@ -121,6 +121,7 @@ describe('parsePlanInput', () => {
       carousel: false,
       store_integrations: false,
       whatsapp_forms: false,
+      ad_conversions: false,
       automations: false,
       flows: false,
       ai: false,

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
+import { ContactReferralSourceLine } from "@/components/contacts/contact-referral-source";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
   Phone,
@@ -221,6 +222,13 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 <span className="truncate">{contact.email}</span>
               </div>
             )}
+            {/* Telesure R4: which ad or post brought this contact. */}
+            <div className="px-3">
+              <ContactReferralSourceLine
+                referralSource={contact.referral_source}
+                receivedAt={contact.referral_received_at}
+              />
+            </div>
           </div>
 
           {/* Divider */}

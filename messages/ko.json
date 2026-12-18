@@ -328,6 +328,20 @@
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
       }
+    },
+    "ads": {
+      "title": "WhatsApp 클릭 광고",
+      "description": "Contacts from ads in the last {days, plural, one {day} other {# days}}",
+      "empty": "No contacts came from Click-to-WhatsApp ads in this period.",
+      "ad": "Ad",
+      "leads": "Leads",
+      "replied": "Replied",
+      "deals": "Deals",
+      "won": "Won",
+      "revenue": "Revenue",
+      "unknownAd": "Unknown ad",
+      "adId": "Ad {id}",
+      "openAd": "Open ad"
     }
   },
   "Inbox": {
@@ -2231,7 +2245,8 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "store": "스토어 연동"
+      "store": "스토어 연동",
+      "ads": "광고 및 전환"
     },
     "groups": {
       "account": "계정",
@@ -2583,6 +2598,43 @@
         "woo1": "WordPress에서 WooCommerce → 설정 → 고급 → REST API를 열고 키 추가를 누르세요.",
         "woo2": "이름(예: \"Telesure WACRM\")을 정하고 관리자를 선택한 뒤 권한을 읽기/쓰기로 하고 API 키 생성을 누르세요.",
         "woo3": "consumer key(ck_…)와 consumer secret(cs_…)을 복사해 쇼핑몰 주소와 함께 아래에 붙여넣으세요."
+      }
+    },
+    "ads": {
+      "title": "광고 및 전환",
+      "description": "See which Click-to-WhatsApp ads bring leads and sales, and tell Meta about your conversions so your ads find more people like your buyers.",
+      "reportTitle": "Ad results",
+      "reportBody": "Contacts who message you from a Click-to-WhatsApp ad are grouped by ad on the Dashboard (Click-to-WhatsApp ads), with deals and revenue. Nothing to set up.",
+      "locked": "Sending conversions to Meta is not in your plan. Contact Telesure to upgrade.",
+      "enable": "Send conversions to Meta",
+      "enableHint": "Uses Meta's Conversions API for WhatsApp. Only contacts who came from an ad are sent, identified by the ad click id. Phone numbers are not sent.",
+      "lastSent": "Last sent to Meta: {time}",
+      "whatToSend": "What to send",
+      "lead": "Lead (LeadSubmitted)",
+      "leadHint": "When someone first messages you from an ad.",
+      "qualified": "Qualified lead (QualifiedLead)",
+      "qualifiedHint": "When a deal for an ad contact enters one of these pipeline stages:",
+      "noStages": "No pipeline stages yet. Create a pipeline first.",
+      "purchase": "Purchase from a won deal",
+      "purchaseHint": "When a deal for an ad contact is marked won, with the deal value.",
+      "storeOrders": "Purchase from store orders",
+      "storeOrdersHint": "When an ad contact places an order in your connected Shopify or WooCommerce store.",
+      "viewOnly": "Only owners and admins can change these settings.",
+      "permissionNote": "Your WhatsApp access token needs Meta's whatsapp_business_manage_events permission. Events are sent every 5 minutes and must reach Meta within 7 days.",
+      "recent": "Recent events",
+      "noEvents": "No events yet.",
+      "saved": "Saved",
+      "saveFailed": "Could not save.",
+      "events": {
+        "LeadSubmitted": "Lead",
+        "QualifiedLead": "Qualified lead",
+        "Purchase": "Purchase"
+      },
+      "status": {
+        "pending": "Waiting",
+        "sent": "Sent",
+        "failed": "Failed",
+        "skipped": "Not sent"
       }
     }
   },

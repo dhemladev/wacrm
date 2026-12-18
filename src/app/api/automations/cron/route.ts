@@ -11,6 +11,7 @@ import {
 import type { AutomationContext } from '@/lib/automations/engine'
 import { runDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-scheduler'
 import { sweepAbandonedCarts } from '@/lib/commerce/process'
+import { sendPendingConversions } from '@/lib/ads/conversions'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -100,5 +101,13 @@ export async function GET(request: Request) {
     console.error('[cron] abandoned-cart sweep failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts })
+  // Telesure R4: queued ad conversions to Meta's Conversions API.
+  let conversions = { sent: 0, failed: 0, skipped: 0 }
+  try {
+    conversions = await sendPendingConversions()
+  } catch (err) {
+    console.error('[cron] conversions send failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions })
 }

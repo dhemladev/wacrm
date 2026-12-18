@@ -22,6 +22,7 @@ export const FEATURE_KEYS = [
   'carousel',
   'store_integrations',
   'whatsapp_forms',
+  'ad_conversions',
   'automations',
   'flows',
   'ai',

@@ -52,6 +52,11 @@ const tablesWithoutDomainData = new Set([
   // conversations, which the function already checks.
   "whatsapp_forms",
   "form_responses",
+  // Telesure fork (migration 910): ad conversion settings and the queue
+  // of events for Meta. Events only exist for contacts and deals, which
+  // the function already checks.
+  "ad_conversion_settings",
+  "conversion_events",
 ]);
 
 function accountScopedTables(): Set<string> {
