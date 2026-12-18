@@ -71,6 +71,11 @@ vi.mock('@/lib/auth/account', () => ({
     userId: h.state.callerUserId,
     role: 'owner',
   }),
+  requirePermission: async () => ({
+    accountId: h.state.callerAccountId,
+    userId: h.state.callerUserId,
+    role: 'owner',
+  }),
   toErrorResponse: (err: unknown) => ({
     body: { error: err instanceof Error ? err.message : 'error' },
     status: 403,

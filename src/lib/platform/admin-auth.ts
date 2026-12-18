@@ -20,6 +20,10 @@ export async function getPlatformAdmin(): Promise<PlatformAdmin | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
+  // Telesure R5: Telesure staff must always use two-factor login.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== 'aal2') return null;
+
   const { data, error } = await supabaseAdmin()
     .from('platform_admins')
     .select('user_id, email')

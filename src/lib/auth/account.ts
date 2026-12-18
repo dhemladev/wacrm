@@ -117,6 +117,10 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     throw new UnauthorizedError();
   }
 
+  // Telesure R5: a user with 2FA must have verified it this session.
+  // (The database enforces the same rule through is_account_member.)
+  await assertMfaSatisfied(supabase);
+
   const { data, error } = await supabase
     .from("profiles")
     .select("account_id, account_role")
@@ -161,6 +165,16 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     throw new ForbiddenError(t("loadContext"));
   }
   if (!account) {
+    // Telesure R5: a workspace that requires 2FA hides itself (RLS) from
+    // members without it. Only this rare path pays for the extra lookup.
+    let requires = false;
+    try {
+      const { data: status } = await supabase.rpc("my_mfa_status");
+      requires = Boolean((status as { account_requires?: boolean } | null)?.account_requires);
+    } catch {
+      // Fall through to the plain error.
+    }
+    if (requires) throw new MfaRequiredError();
     // account_id points at no readable account row — orphaned profile
     // or an RLS gap. Same "can't scope this user" outcome as above.
     throw new ForbiddenError(t("notLinked"));
@@ -173,6 +187,59 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     role: data.account_role,
     account: { id: account.id, name: account.name },
   };
+}
+
+/** Thrown when the session still needs its second factor. */
+export class MfaRequiredError extends ForbiddenError {
+  constructor() {
+    super(t("mfaRequired"));
+  }
+}
+
+async function assertMfaSatisfied(supabase: SupabaseClient): Promise<void> {
+  const mfa = supabase.auth?.mfa;
+  if (!mfa?.getAuthenticatorAssuranceLevel) return;
+  const { data } = await mfa.getAuthenticatorAssuranceLevel();
+  if (!data || data.currentLevel === "aal2") return;
+  if (data.nextLevel === "aal2") throw new MfaRequiredError();
+}
+
+/** Telesure R5: custom-role permission switches (see migration 916). */
+export const PERMISSION_KEYS = [
+  "chats_all",
+  "contacts_export",
+  "contacts_delete",
+  "broadcasts_send",
+  "automations_manage",
+  "templates_manage",
+] as const;
+export type PermissionKey = (typeof PERMISSION_KEYS)[number];
+
+/** Owners and admins can do everything; others follow their role's switches. */
+export async function can(ctx: AccountContext, key: PermissionKey): Promise<boolean> {
+  if (ctx.role === "owner" || ctx.role === "admin") return true;
+  try {
+    const { data, error } = await ctx.supabase.rpc("has_permission", {
+      p_account: ctx.accountId,
+      p_key: key,
+    });
+    return !error && data === true;
+  } catch {
+    // Fail closed.
+    return false;
+  }
+}
+
+/** requireRole(min) plus a permission switch. */
+export async function requirePermission(
+  key: PermissionKey,
+  min: AccountRole = "agent",
+): Promise<AccountContext> {
+  const ctx = await requireRole(min);
+  if (!(await can(ctx, key))) {
+    throw new ForbiddenError(t("noPermission"));
+  }
+  return ctx;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   Megaphone,
   Webhook,
   RefreshCw,
+  ScrollText,
   Palette,
   PlugZap,
   Shield,
@@ -39,6 +40,7 @@ export const SETTINGS_SECTIONS = [
   'deals',
   'members',
   'api',
+  'audit',
   'store',
   'ads',
   'integrations',
@@ -70,6 +72,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+  audit: { id: 'audit', label: 'Audit log', icon: ScrollText, group: 'workspace' },
   // Telesure R3/R4: connections to other tools.
   store: { id: 'store', label: 'Store integrations', icon: ShoppingBag, group: 'integrations' },
   ads: { id: 'ads', label: 'Ads & conversions', icon: Megaphone, group: 'integrations' },

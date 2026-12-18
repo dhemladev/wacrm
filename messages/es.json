@@ -652,7 +652,8 @@
       "removeTagFilter": "Quitar el filtro {name}",
       "selectContact": "Seleccionar {name}",
       "segmentFilter": "Filtrar por segmento guardado",
-      "segmentAll": "Todos los segmentos"
+      "segmentAll": "Todos los segmentos",
+      "exportBtn": "Exportar"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -2293,7 +2294,8 @@
       "store": "Integraciones de tienda",
       "ads": "Anuncios y conversiones",
       "integrations": "Webhooks & Zapier",
-      "crm": "Sincronización CRM"
+      "crm": "Sincronización CRM",
+      "audit": "Registro de auditoría"
     },
     "groups": {
       "account": "Cuenta",
@@ -2883,6 +2885,98 @@
       "saved": "Saved.",
       "saveFailed": "Could not save.",
       "emptyText": "The away message and rating question cannot be empty."
+    },
+    "twoFactor": {
+      "title": "Two-factor login (2FA)",
+      "description": "After your password, also enter a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password).",
+      "on": "On for your login",
+      "remove": "Turn off",
+      "confirmRemove": "Turn off two-factor login for your account?",
+      "removed": "Two-factor login is off.",
+      "needsFreshCode": "For safety, sign out and back in with your code, then try again.",
+      "setUp": "Set up 2FA",
+      "scan": "Scan this QR code with your authenticator app, then enter the 6-digit code it shows.",
+      "qrAlt": "QR code for your authenticator app",
+      "manual": "Can't scan? Enter this key in the app:",
+      "codeLabel": "Authenticator code",
+      "confirm": "Confirm",
+      "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
+      "enabled": "Two-factor login is on. You will be asked for a code at each sign-in.",
+      "failed": "Could not start set-up.",
+      "requiredNotice": "Your workspace (or Telesure admin access) requires two-factor login. Set it up below to continue.",
+      "requireTitle": "Require 2FA for everyone in this workspace",
+      "requireHint": "Members without 2FA are asked to set it up before they can see any data. Turn on your own 2FA first.",
+      "ownerFirst": "Set up 2FA for your own login first."
+    },
+    "audit": {
+      "title": "Audit log",
+      "description": "Who changed what in this workspace: numbers, members and roles, templates, broadcasts, automations, chatbots, forms, tags, fields, webhooks, API keys, integrations, settings, deleted contacts, exports, sign-ins and 2FA.",
+      "adminsOnly": "Only owners and admins can see the audit log.",
+      "filterPlaceholder": "Filter by action, e.g. automation",
+      "person": "Person",
+      "everyone": "Everyone",
+      "export": "Export CSV (90 days)",
+      "empty": "Nothing recorded yet.",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "item": "Item",
+      "changed": "Changed: {fields}",
+      "formerMember": "Former member",
+      "system": "System",
+      "more": "Load more",
+      "retention": "Entries are kept for one year and cannot be edited or deleted."
+    },
+    "customRoles": {
+      "title": "Custom roles",
+      "description": "Named roles for agents and viewers with exactly the permissions you choose. Owners and admins always have every permission.",
+      "none": "No custom roles yet. Members use the standard Agent and Viewer permissions.",
+      "add": "Add role",
+      "namePlaceholder": "Role name, e.g. Sales agent",
+      "baseLabel": "Based on",
+      "base": {
+        "agent": "Agent",
+        "viewer": "Viewer"
+      },
+      "perms": {
+        "chats_all": {
+          "label": "See all chats",
+          "hint": "Off: only chats assigned to them and unassigned chats."
+        },
+        "contacts_export": {
+          "label": "Export contacts",
+          "hint": "Download all contacts as CSV (recorded in the audit log)."
+        },
+        "contacts_delete": {
+          "label": "Delete contacts",
+          "hint": "Remove contacts and their chat history."
+        },
+        "broadcasts_send": {
+          "label": "Send broadcasts",
+          "hint": "Create, send and resume broadcasts."
+        },
+        "automations_manage": {
+          "label": "Manage automations",
+          "hint": "Create, edit and delete automations."
+        },
+        "templates_manage": {
+          "label": "Manage templates",
+          "hint": "Create, edit, submit and delete WhatsApp templates (normally admins only)."
+        }
+      },
+      "viewerHint": "Viewers can only read; only \"See all chats\" applies to them.",
+      "save": "Save role",
+      "cancel": "Cancel",
+      "saved": "Role saved.",
+      "saveFailed": "Could not save the role.",
+      "nameRequired": "Give the role a name.",
+      "nameTaken": "A role with this name already exists.",
+      "delete": "Delete role",
+      "confirmDelete": "Delete the role \"{name}\"? Its members go back to the standard permissions.",
+      "assignTitle": "Who has which role",
+      "assignLabel": "Role",
+      "standard": "Standard {role}",
+      "assigned": "Role updated."
     }
   },
   "SignupPage": {
@@ -3250,7 +3344,9 @@
         "admin": "Administrador",
         "agent": "Agente",
         "viewer": "Observador"
-      }
+      },
+      "mfaRequired": "Two-factor verification is required. Sign in again and enter your authenticator code.",
+      "noPermission": "Your role does not allow this. Ask an admin."
     },
     "rateLimitExceeded": "Se superó el límite de solicitudes",
     "send": {
@@ -3779,5 +3875,16 @@
     "noResponses": "No responses yet.",
     "submitted": "Submitted",
     "contact": "Contact"
+  },
+  "Auth": {
+    "verify2fa": {
+      "title": "Enter your code",
+      "description": "Open your authenticator app and enter the 6-digit code for Telesure WACRM.",
+      "codeLabel": "Authenticator code",
+      "verify": "Verify",
+      "wrongCode": "That code did not work. Try the newest code.",
+      "noFactor": "No authenticator is set up for this login. Sign out and contact your admin.",
+      "signOut": "Sign out"
+    }
   }
 }

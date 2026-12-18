@@ -77,6 +77,10 @@ const tablesWithoutDomainData = new Set([
   // first save; ratings belong to the account's own conversations.
   "account_support_settings",
   "conversation_ratings",
+  // Telesure fork (migration 916): custom roles are workspace settings
+  // (a joining member gets none); the audit log stays with the workspace.
+  "account_roles",
+  "audit_log",
 ]);
 
 function accountScopedTables(): Set<string> {

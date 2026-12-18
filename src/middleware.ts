@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { SHORT_LINK_FALLBACK, shortLinkAction } from '@/lib/links/short-links'
+import { mfaRedirectFor } from '@/lib/auth/mfa-redirect'
 
 export async function middleware(request: NextRequest) {
   // Telesure click tracking: the short-link domain serves only
@@ -97,6 +98,20 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return withRefreshedCookies(NextResponse.redirect(url))
+  }
+
+  // Telesure R5: two-factor login. A user with 2FA must enter the code
+  // after the password; a workspace (or Telesure admin access) that
+  // requires 2FA sends users without it to set it up first.
+  const path = request.nextUrl.pathname
+  if (user && protectedPaths.some(p => path.startsWith(p))) {
+    const mfaRedirect = await mfaRedirectFor(supabase, path)
+    if (mfaRedirect) {
+      const url = request.nextUrl.clone()
+      url.pathname = mfaRedirect.pathname
+      url.search = mfaRedirect.search
+      return withRefreshedCookies(NextResponse.redirect(url))
+    }
   }
 
   // API routes that need auth (not webhooks)

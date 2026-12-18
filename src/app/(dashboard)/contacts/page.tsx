@@ -35,7 +35,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
+import { Download,
   Search,
   Plus,
   Upload,
@@ -442,6 +442,13 @@ export default function ContactsPage() {
               {t('customFieldsBtn')}
             </Button>
           )}
+          {/* Telesure R5: CSV export (role permission; recorded in the audit log). */}
+          <a href="/api/contacts/export" download>
+            <Button variant="outline" className="border-border text-muted-foreground hover:bg-muted">
+              <Download className="size-4" />
+              {t('exportBtn')}
+            </Button>
+          </a>
           <GatedButton
             variant="outline"
             canAct={canEdit}

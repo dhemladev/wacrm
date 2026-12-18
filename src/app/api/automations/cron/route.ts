@@ -134,6 +134,8 @@ export async function GET(request: Request) {
   try {
     slaAlerts = await runSlaSweep()
     csatRequests = await runCsatRequests()
+    // Telesure R5: keep one year of audit log.
+    await supabaseAdmin().rpc('prune_audit_log')
   } catch (err) {
     console.error('[cron] support jobs failed', err)
   }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { requireRole, type AccountContext } from '@/lib/auth/account';
+import { requirePermission, type AccountContext } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { isCarouselPayload, type TemplatePayload } from '@/lib/whatsapp/template-validators';
 import {
@@ -36,7 +36,8 @@ export function isTemplatesDryRun(): boolean {
 export async function requireTemplateAdmin(): Promise<
   { ok: true; ctx: AccountContext } | Failure
 > {
-  const ctx = await requireRole('admin');
+  // Telesure R5: admins, or agents whose custom role can manage templates.
+  const ctx = await requirePermission('templates_manage');
 
   const limit = checkRateLimit(
     `whatsapp-admin:${ctx.userId}`,

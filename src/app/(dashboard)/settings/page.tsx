@@ -17,6 +17,8 @@ import { StoreIntegrations } from '@/components/settings/store-integrations';
 import { AdsSettings } from '@/components/settings/ads-settings';
 import { IntegrationsSettings } from '@/components/settings/integrations-settings';
 import { CrmSettings } from '@/components/settings/crm-settings';
+import { CustomRolesCard } from '@/components/settings/custom-roles-card';
+import { AuditLogPanel } from '@/components/settings/audit-log-panel';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
@@ -86,10 +88,16 @@ function SettingsPageInner() {
     ads: <AdsSettings />,
     integrations: <IntegrationsSettings />,
     crm: <CrmSettings />,
+    audit: <AuditLogPanel />,
     fields: <FieldsAndTagsPanel />,
     inbox: <InboxSettings />,
     deals: <DealsSettings />,
-    members: <MembersTab />,
+    members: (
+      <>
+        <MembersTab />
+        <CustomRolesCard />
+      </>
+    ),
     api: <ApiKeysSettings />,
   };
 
