@@ -32,6 +32,8 @@ import {
 } from '@/lib/platform/pricing'
 import { handleInboundOptKeyword } from '@/lib/contacts/opt-out-inbound'
 import { setContactOptOut } from '@/lib/contacts/opt-out'
+import { messagePayload } from '@/lib/push/payload'
+import { pushInboundMessage } from '@/lib/push/send'
 import { MM_USER_STOPPED_MARKETING, sendPathFromPricing } from '@/lib/whatsapp/marketing-messages'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
@@ -1104,6 +1106,19 @@ async function processMessage(
       inboundMessageId: message.id,
     })
   }
+
+  // Telesure R5: push the new message to the assigned agent's phone
+  // (or the owner and admins when unassigned). Never throws.
+  await pushInboundMessage({
+    accountId,
+    conversationId: conversation.id,
+    assignedAgentId: (conversation as { assigned_agent_id?: string | null }).assigned_agent_id ?? null,
+    payload: messagePayload({
+      conversationId: conversation.id,
+      contactName: (contactRecord as { name?: string | null }).name || (contactRecord as { phone?: string }).phone || '',
+      text: formReply ? '📋 Form submitted' : contentText,
+    }),
+  }).catch((err) => console.warn('[push] inbound push failed', err))
 
   // message.received webhook (public API). Awaited — not fire-and-forget
   // — because we're inside the route's `after()` block, which only keeps

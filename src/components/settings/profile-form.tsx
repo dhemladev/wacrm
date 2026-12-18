@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PushSettings } from './push-settings';
 import { toast } from 'sonner';
 import { Loader2, Upload, Trash2, Mail, CircleAlert } from 'lucide-react';
 
@@ -355,6 +356,11 @@ export function ProfileForm() {
       {/* Device-scoped, so it lives outside the profile form and its
           Save button — flipping the switch applies immediately. */}
       <BrowserNotificationsCard className="mt-6" />
+
+      {/* Telesure R5: phone / installed-app push notifications. */}
+      <div className="mt-6">
+        <PushSettings />
+      </div>
     </section>
   );
 }

@@ -69,6 +69,10 @@ const tablesWithoutDomainData = new Set([
   "crm_connection_secrets",
   "crm_links",
   "crm_sync_queue",
+  // Telesure fork (migration 914): push devices and alert switches belong
+  // to the person, not the workspace; a new device re-subscribes.
+  "push_subscriptions",
+  "notification_preferences",
 ]);
 
 function accountScopedTables(): Set<string> {

@@ -2806,6 +2806,29 @@
         "body": "WACRM → CRM, every 5 minutes: new and edited contacts (name, phone, email; tags and ad source as a note), and a note for every WhatsApp form answer, won deal, store order, and the last 30 messages of each closed conversation.",
         "back": "CRM → WhatsApp: in your CRM's workflow or webhook action, call an incoming webhook from \"Webhooks & Zapier\" to send a WhatsApp template when a lead changes."
       }
+    },
+    "push": {
+      "title": "Phone notifications",
+      "description": "Get an alert on this phone or computer for new customer messages, chats assigned to you and slow replies, even when WACRM is closed.",
+      "enable": "Turn on for this device",
+      "disable": "Turn off here",
+      "onHere": "On for this device",
+      "test": "Send a test",
+      "testSent": "Test sent. It should appear in a few seconds.",
+      "testNone": "No device is set up for notifications yet.",
+      "enabled": "Notifications are on for this device.",
+      "failed": "Could not turn on notifications.",
+      "notConfigured": "Notifications are not set up on the server yet.",
+      "blocked": "Notifications are blocked for this site. Allow them in the browser's site settings, then reload.",
+      "unsupported": "This browser cannot receive push notifications. Use Chrome, Edge, Firefox or Safari.",
+      "iosInstall": "On iPhone and iPad, notifications only work from the installed app:\n1. Tap the Share button in Safari.\n2. Choose \"Add to Home Screen\".\n3. Open WACRM from the new icon and turn notifications on here.",
+      "whatTitle": "Notify me about",
+      "kinds": {
+        "new_message": "New customer messages in my chats (or unassigned chats, for admins)",
+        "assigned": "Chats assigned to me",
+        "sla": "Customers waiting too long for a reply"
+      },
+      "installHint": "Tip: install WACRM as an app. Chrome or Edge: the install icon in the address bar, or menu → \"Install app\". Android: menu → \"Add to Home screen\"."
     }
   },
   "SignupPage": {
