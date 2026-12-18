@@ -8,6 +8,7 @@ import type {
   InteractiveReplyTriggerConfig,
   TagTriggerConfig,
   FormSubmittedTriggerConfig,
+  WebhookReceivedTriggerConfig,
   SendFormStepConfig,
   SendMessageStepConfig,
   SendButtonsStepConfig,
@@ -55,6 +56,8 @@ export interface AutomationContext {
   interactive_reply_id?: string
   /** Telesure R4: the submitted WhatsApp Form, for form_submitted. */
   form_id?: string
+  /** Telesure R4: the incoming webhook a lead arrived on, for webhook_received. */
+  inbound_webhook_id?: string
 }
 
 export interface DispatchInput {
@@ -1403,6 +1406,11 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
   if (automation.trigger_type === 'form_submitted') {
     const cfg = automation.trigger_config as FormSubmittedTriggerConfig
     return !cfg?.form_id || cfg.form_id === ctx?.form_id
+  }
+
+  if (automation.trigger_type === 'webhook_received') {
+    const cfg = automation.trigger_config as WebhookReceivedTriggerConfig
+    return !cfg?.inbound_webhook_id || cfg.inbound_webhook_id === ctx?.inbound_webhook_id
   }
 
   if (automation.trigger_type === 'tag_added') {

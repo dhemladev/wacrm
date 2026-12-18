@@ -547,7 +547,9 @@ export type AutomationTriggerType =
   | 'order_cancelled'
   | 'cart_abandoned'
   // Telesure R4: a customer submitted a WhatsApp Form.
-  | 'form_submitted';
+  | 'form_submitted'
+  // Telesure R4: a lead arrived on an incoming webhook (Zapier, Sheets…).
+  | 'webhook_received';
 
 export type AutomationStepType =
   | 'send_message'
@@ -597,6 +599,11 @@ export interface TimeBasedTriggerConfig {
 /** Telesure R4: empty form_id = any form. */
 export interface FormSubmittedTriggerConfig {
   form_id?: string;
+}
+
+/** Telesure R4: empty inbound_webhook_id = any incoming webhook. */
+export interface WebhookReceivedTriggerConfig {
+  inbound_webhook_id?: string;
 }
 
 export interface InteractiveReplyTriggerConfig {

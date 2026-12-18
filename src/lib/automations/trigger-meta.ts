@@ -59,6 +59,9 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
   form_submitted: {
     pillClass: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
   },
+  webhook_received: {
+    pillClass: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300',
+  },
 }
 
 /** Store triggers (Telesure R3): fired by Shopify / WooCommerce events. */

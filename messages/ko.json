@@ -1367,6 +1367,10 @@
         "form_submitted": {
           "label": "양식 제출됨",
           "hint": "고객이 WhatsApp 양식을 제출했습니다"
+        },
+        "webhook_received": {
+          "label": "웹훅 수신",
+          "hint": "수신 웹훅으로 리드가 도착했습니다"
         }
       },
       "trigger": "트리거",
@@ -1532,6 +1536,17 @@
         "anyForm": "Any form",
         "selectForm": "Select a published form…",
         "notPublished": "not published"
+      },
+      "inbound": {
+        "triggerLabel": "Incoming webhook",
+        "anyWebhook": "Any incoming webhook",
+        "triggerHint": "Fields sent to the webhook can be used in the steps (use \"Insert value…\").",
+        "vars": {
+          "name": "Name",
+          "phone": "Phone",
+          "email": "Email",
+          "webhook_name": "Webhook name"
+        }
       }
     }
   },
@@ -2246,11 +2261,13 @@
       "members": "팀원",
       "api": "API 키",
       "store": "스토어 연동",
-      "ads": "광고 및 전환"
+      "ads": "광고 및 전환",
+      "integrations": "Webhooks & Zapier"
     },
     "groups": {
       "account": "계정",
-      "workspace": "워크스페이스"
+      "workspace": "워크스페이스",
+      "integrations": "연동"
     },
     "profile": {
       "title": "내 프로필",
@@ -2635,6 +2652,83 @@
         "sent": "Sent",
         "failed": "Failed",
         "skipped": "Not sent"
+      }
+    },
+    "integrations": {
+      "title": "Webhooks & Zapier",
+      "description": "Connect WACRM to Google Sheets, Zapier, Pabbly Connect, Make or any CRM: bring leads in, and send WACRM events out.",
+      "locked": "Webhooks and integrations are not in your plan. Contact Telesure to upgrade.",
+      "failed": "Something went wrong.",
+      "incoming": {
+        "title": "Incoming lead webhooks",
+        "description": "A private URL that creates or updates a contact when Zapier, Pabbly, Make, Google Sheets or your website sends it a lead. Use the \"Webhook Received\" automation trigger to reply on WhatsApp.",
+        "none": "No incoming webhooks yet.",
+        "paused": "paused",
+        "stats": "{count, plural, one {# lead} other {# leads}} · last {time}",
+        "noLeads": "No leads received yet.",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete",
+        "confirmDelete": "Delete \"{name}\"? Its URL stops working at once.",
+        "namePlaceholder": "Name, e.g. Google Sheets leads",
+        "create": "Create URL",
+        "autoTags": "Tag every lead with:",
+        "created": "Your webhook URL (shown only once, keep it private):",
+        "createdHint": "In Zapier, Pabbly or Make, add a \"Webhook / POST\" action with this URL and send JSON like this. \"phone\" is required (with country code); every other field can be used in automations.",
+        "copy": "Copy",
+        "copied": "Copied"
+      },
+      "outgoing": {
+        "title": "Outgoing webhooks",
+        "description": "WACRM POSTs a signed JSON event to your URL (from Zapier \"Catch Hook\", Pabbly \"Webhook\" or Make). Use it to add rows to Google Sheets or update your CRM.",
+        "none": "No outgoing webhooks yet.",
+        "paused": "Paused",
+        "autoDisabled": "Turned off after repeated failures. Fix the URL, then resume.",
+        "failing": "{count, plural, one {# failed delivery} other {# failed deliveries in a row}}",
+        "lastDelivery": "Last delivered {time}",
+        "noDeliveries": "Nothing delivered yet.",
+        "test": "Send test",
+        "testOk": "Test delivered.",
+        "testFailed": "The test could not be delivered. Check the URL.",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete",
+        "confirmDelete": "Delete this webhook?",
+        "urlPlaceholder": "https://hooks.zapier.com/…",
+        "create": "Add webhook",
+        "created": "Signing secret (shown only once):",
+        "secretHint": "Optional: use it to check the X-Wacrm-Signature header. Zapier and Pabbly can ignore it.",
+        "copy": "Copy",
+        "copied": "Copied"
+      },
+      "events": {
+        "message_received": "Message received",
+        "message_status_updated": "Message status changed",
+        "conversation_created": "Conversation started",
+        "form_submitted": "Form submitted",
+        "contact_created": "Contact added",
+        "contact_tag_added": "Tag added",
+        "deal_created": "Deal created",
+        "deal_stage_changed": "Deal stage changed",
+        "deal_won": "Deal won",
+        "order_placed": "Store order placed"
+      },
+      "guides": {
+        "title": "Ready-made setups",
+        "sheetsToWhatsapp": {
+          "title": "New Google Sheets row → WhatsApp template",
+          "steps": "Create an incoming webhook here. In Zapier or Pabbly: trigger \"New row in Google Sheets\", action \"Webhook POST\" to the URL with phone and name. In Automations, add \"Webhook Received\" → \"Send Template\"."
+        },
+        "leadToSheets": {
+          "title": "New WhatsApp lead → Google Sheets row",
+          "steps": "In Zapier or Pabbly, start with a \"Catch webhook\" trigger and copy its URL. Add it here as an outgoing webhook with \"Contact added\" (and \"Form submitted\"). Then add the action \"Create row in Google Sheets\"."
+        },
+        "facebookLeads": {
+          "title": "Facebook / Instagram lead ad → WhatsApp welcome",
+          "steps": "In Zapier or Pabbly: trigger \"New lead in Facebook Lead Ads\", action \"Webhook POST\" to an incoming webhook here. In Automations, \"Webhook Received\" → \"Send Template\" with your approved welcome template."
+        },
+        "automations": "Leads from incoming webhooks start \"Webhook Received\" automations, with every field available as a value.",
+        "newAutomation": "Create an automation"
       }
     }
   },

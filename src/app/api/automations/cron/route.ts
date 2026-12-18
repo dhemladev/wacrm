@@ -12,6 +12,7 @@ import type { AutomationContext } from '@/lib/automations/engine'
 import { runDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-scheduler'
 import { sweepAbandonedCarts } from '@/lib/commerce/process'
 import { sendPendingConversions } from '@/lib/ads/conversions'
+import { drainWebhookOutbox } from '@/lib/webhooks/outbox'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -109,5 +110,13 @@ export async function GET(request: Request) {
     console.error('[cron] conversions send failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions })
+  // Telesure R4: webhook events queued by database triggers.
+  let webhookEvents = 0
+  try {
+    webhookEvents = await drainWebhookOutbox()
+  } catch (err) {
+    console.error('[cron] webhook outbox failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents })
 }

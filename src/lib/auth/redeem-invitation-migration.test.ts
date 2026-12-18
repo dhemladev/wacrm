@@ -57,6 +57,11 @@ const tablesWithoutDomainData = new Set([
   // the function already checks.
   "ad_conversion_settings",
   "conversion_events",
+  // Telesure fork (migration 911): the webhook outbox is a short-lived
+  // delivery queue, and incoming webhooks are settings that can be
+  // re-created; neither holds customer data of its own.
+  "webhook_outbox",
+  "inbound_webhooks",
 ]);
 
 function accountScopedTables(): Set<string> {

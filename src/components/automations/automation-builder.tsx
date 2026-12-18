@@ -168,6 +168,7 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "tag_added" },
   { value: "link_clicked" },
   { value: "form_submitted" },
+  { value: "webhook_received" },
   { value: "order_placed" },
   { value: "cod_order_placed" },
   { value: "order_shipped" },
@@ -256,6 +257,7 @@ interface AutomationResources {
   pipelines: PipelineOption[]
   stages: PipelineStageOption[]
   forms: FormOption[]
+  inboundHooks: { id: string; name: string }[]
 }
 
 /** Telesure R4: a WhatsApp Form, for the send_form step and form_submitted. */
@@ -286,6 +288,7 @@ const ResourcesContext = createContext<AutomationResources>({
   pipelines: [],
   stages: [],
   forms: [],
+  inboundHooks: [],
 })
 
 function useResources(): AutomationResources {
@@ -312,6 +315,8 @@ function TriggerVarsProvider({
   let vars: { name: string; label: string }[] = []
   if (isStoreTrigger(type)) {
     vars = STORE_TRIGGER_VARS.map((v) => ({ name: v, label: t(`templates.storeVars.${v}`) }))
+  } else if (type === "webhook_received") {
+    vars = ["name", "phone", "email", "webhook_name"].map((v) => ({ name: v, label: t(`inbound.vars.${v}`) }))
   } else if (type === "form_submitted") {
     const picked = forms.filter((f) => !config.form_id || f.id === config.form_id)
     const seen = new Set<string>()
@@ -335,6 +340,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
   const [pipelines, setPipelines] = useState<PipelineOption[]>([])
   const [stages, setStages] = useState<PipelineStageOption[]>([])
   const [forms, setForms] = useState<FormOption[]>([])
+  const [inboundHooks, setInboundHooks] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -370,6 +376,18 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
       setForms((formsRes.data as FormOption[] | null) ?? [])
     })()
 
+    // Telesure R4: incoming lead webhooks (server-only table, via the API).
+    void (async () => {
+      try {
+        const res = await fetch("/api/integrations/inbound", { cache: "no-store" })
+        if (!res.ok) return
+        const json = (await res.json()) as { inbound?: { id: string; name: string }[] }
+        if (!cancelled) setInboundHooks(json.inbound ?? [])
+      } catch {
+        // Not available — the trigger falls back to "any webhook".
+      }
+    })()
+
     // Members go through the API so we inherit its email-visibility
     // rules (agents/viewers don't see emails). Unreachable on older
     // deployments → pickers fall back to a raw agent-id input.
@@ -391,7 +409,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
 
   return (
     <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages, forms }}
+      value={{ tags, members, templates, customFields, pipelines, stages, forms, inboundHooks }}
     >
       {children}
     </ResourcesContext.Provider>
@@ -637,6 +655,37 @@ function DealPipelineFields({
 /** Template dropdown showing approved templates by name + language,
  *  storing both template_name and language. Falls back to manual name +
  *  language inputs when no approved templates are synced yet. */
+/** Telesure R4: which incoming lead webhook starts the automation. */
+function InboundTriggerConfig({
+  config,
+  onChange,
+  t,
+}: {
+  config: Record<string, unknown>
+  onChange: (c: Record<string, unknown>) => void
+  t: ReturnType<typeof useTranslations>
+}) {
+  const { inboundHooks } = useResources()
+  return (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-muted-foreground">{t("inbound.triggerLabel")}</label>
+      <select
+        value={(config.inbound_webhook_id as string) ?? ""}
+        onChange={(e) => onChange({ ...config, inbound_webhook_id: e.target.value || undefined })}
+        className={SELECT_CLASS}
+      >
+        <option value="">{t("inbound.anyWebhook")}</option>
+        {inboundHooks.map((h) => (
+          <option key={h.id} value={h.id}>
+            {h.name}
+          </option>
+        ))}
+      </select>
+      <p className="mt-1 text-[11px] text-muted-foreground">{t("inbound.triggerHint")}</p>
+    </div>
+  )
+}
+
 /** Telesure R4: pick a WhatsApp Form by name (published ones can be sent). */
 function FormSelect({
   value,
@@ -1026,6 +1075,9 @@ function TriggerCard({
             )}
             {type === "interactive_reply" && (
               <InteractiveReplyConfig config={config} onChange={onConfigChange} t={t} />
+            )}
+            {type === "webhook_received" && (
+              <InboundTriggerConfig config={config} onChange={onConfigChange} t={t} />
             )}
             {type === "form_submitted" && (
               <div>

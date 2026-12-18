@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import { findExistingContact } from '@/lib/contacts/dedupe';
 import { accountHasFeature } from '@/lib/platform/features';
 import { decrypt } from '@/lib/whatsapp/encryption';
@@ -222,6 +223,22 @@ export async function processOrder(
       contactId,
       context: { vars },
     });
+    // Telesure R4: outgoing webhook (Zapier / Pabbly / Sheets).
+    if (e === 'placed') {
+      await dispatchWebhookEvent(db, connection.account_id, 'order.placed', {
+        store: connection.display_name,
+        provider: connection.provider,
+        order_number: order.number,
+        total: order.total,
+        currency: order.currency,
+        payment_method: order.paymentMethod,
+        cash_on_delivery: order.isCod,
+        items: order.items,
+        customer_name: order.customerName,
+        phone: order.phone,
+        contact_id: contactId,
+      });
+    }
   }
   return { fired };
 }

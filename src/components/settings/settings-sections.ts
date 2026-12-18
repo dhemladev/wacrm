@@ -5,6 +5,7 @@ import {
   KeyRound,
   LayoutGrid,
   Megaphone,
+  Webhook,
   Palette,
   PlugZap,
   Shield,
@@ -32,13 +33,14 @@ export const SETTINGS_SECTIONS = [
   'whatsapp',
   'templates',
   'quick-replies',
-  'store',
-  'ads',
   'inbox',
   'fields',
   'deals',
   'members',
   'api',
+  'store',
+  'ads',
+  'integrations',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -50,7 +52,7 @@ export interface SectionMeta {
   id: SettingsSection;
   label: string;
   icon: LucideIcon;
-  group: 'top' | 'account' | 'workspace';
+  group: 'top' | 'account' | 'workspace' | 'integrations';
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -61,19 +63,22 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
-  store: { id: 'store', label: 'Store integrations', icon: ShoppingBag, group: 'workspace' },
-  ads: { id: 'ads', label: 'Ads & conversions', icon: Megaphone, group: 'workspace' },
   inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },
   fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+  // Telesure R3/R4: connections to other tools.
+  store: { id: 'store', label: 'Store integrations', icon: ShoppingBag, group: 'integrations' },
+  ads: { id: 'ads', label: 'Ads & conversions', icon: Megaphone, group: 'integrations' },
+  integrations: { id: 'integrations', label: 'Webhooks & Zapier', icon: Webhook, group: 'integrations' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
   { label: null, group: 'top' },
   { label: 'Account', group: 'account' },
   { label: 'Workspace', group: 'workspace' },
+  { label: 'Integrations', group: 'integrations' },
 ];
 
 function isSection(value: string | null): value is SettingsSection {

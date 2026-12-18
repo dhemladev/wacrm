@@ -143,6 +143,38 @@ async function deliverOne(
   }
 }
 
+/**
+ * Telesure R4: send a signed `webhook.test` delivery to one endpoint
+ * (the Integrations page's "Send test"). Returns whether it was accepted.
+ */
+export async function sendTestDelivery(
+  db: SupabaseClient,
+  accountId: string,
+  endpointId: string,
+): Promise<boolean> {
+  const { data: row } = await db
+    .from('webhook_endpoints')
+    .select('id, url, secret')
+    .eq('id', endpointId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!row) return false;
+  const payload = JSON.stringify({
+    id: randomUUID(),
+    event: 'webhook.test',
+    occurred_at: new Date().toISOString(),
+    account_id: accountId,
+    data: { message: 'Test delivery from Telesure WACRM' },
+  });
+  await deliverOne(db, row as EndpointRow, 'webhook.test' as WebhookEvent, payload, Math.floor(Date.now() / 1000));
+  const { data: after } = await db
+    .from('webhook_endpoints')
+    .select('failure_count')
+    .eq('id', endpointId)
+    .maybeSingle();
+  return (after as { failure_count?: number } | null)?.failure_count === 0;
+}
+
 async function recordFailure(db: SupabaseClient, row: EndpointRow): Promise<void> {
   // Atomic increment (+ auto-disable at the threshold) via a SQL
   // function — a read-modify-write here would lose increments when two
