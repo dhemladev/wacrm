@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { getPhoneNumberHealth } from '@/lib/whatsapp/meta-api'
 import {
   parseMessagingLimit,
@@ -30,7 +31,7 @@ export async function GET() {
 
     const { data: config } = await supabase
       .from('whatsapp_config')
-      .select('phone_number_id, access_token, status')
+      .select('id, phone_number_id, access_token, status, display_phone')
       .eq('account_id', accountId)
       .eq('is_default', true)
       .maybeSingle()
@@ -44,6 +45,15 @@ export async function GET() {
         phoneNumberId: config.phone_number_id,
         accessToken: decrypt(config.access_token),
       })
+      // Telesure: store the number if it was never saved (pasted credentials).
+      // Best effort: never let this break the health check.
+      if (!config.display_phone && info.display_phone_number) {
+        try {
+          await supabaseAdmin().from('whatsapp_config').update({ display_phone: info.display_phone_number.slice(0, 32) }).eq('id', config.id).is('display_phone', null)
+        } catch (err) {
+          console.warn('[whatsapp/health] display phone save failed:', err instanceof Error ? err.message : err)
+        }
+      }
       return reply({
         state: 'connected',
         displayPhoneNumber: info.display_phone_number ?? null,

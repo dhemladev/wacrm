@@ -190,3 +190,23 @@ describe('widget endpoints', () => {
     expect(() => new Function(js)).not.toThrow();
   });
 });
+
+describe('display phone backfill', () => {
+  it('fetches a missing display phone from Meta once and saves it', async () => {
+    const { ensureDisplayPhone } = await import('@/lib/whatsapp/display-phone');
+    const { encrypt } = await import('@/lib/whatsapp/encryption');
+    const updates: Record<string, unknown>[] = [];
+    const db = { from: () => ({ update: (p: Record<string, unknown>) => (updates.push(p), { eq: () => ({ is: async () => ({ error: null }) }) }) }) };
+    const verify = vi.fn(async () => ({ id: '1', display_phone_number: '+91 99828 99505' }));
+    const row = { id: 'c1', phone_number_id: '1546', access_token: encrypt('tok'), display_phone: null };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await ensureDisplayPhone(db as any, row, { verify: verify as any })).toBe('+91 99828 99505');
+    expect(verify).toHaveBeenCalledWith({ phoneNumberId: '1546', accessToken: 'tok' });
+    expect(updates).toEqual([{ display_phone: '+91 99828 99505' }]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await ensureDisplayPhone(db as any, { ...row, display_phone: '+91 1' }, { verify: verify as any })).toBe('+91 1');
+    expect(verify).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await ensureDisplayPhone(db as any, row, { verify: vi.fn(async () => { throw new Error('down'); }) as any })).toBeNull();
+  });
+});

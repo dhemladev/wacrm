@@ -468,6 +468,8 @@ export async function POST(request: Request) {
     // user through a retry.
     const baseRow = {
       phone_number_id,
+      // Telesure: links, QR codes and number pickers need the number itself.
+      display_phone: phoneInfo?.display_phone_number?.slice(0, 32) ?? null,
       waba_id: waba_id || null,
       access_token: encryptedAccessToken,
       verify_token: encryptedVerifyToken,

@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { isLinkPreviewBot, SHORT_LINK_FALLBACK } from '@/lib/links/short-links'
 import { deviceOf, prefillWithRef, WA_CODE_RE, waMeUrl } from '@/lib/growth/links'
+import { ensureDisplayPhone } from '@/lib/whatsapp/display-phone'
+
+type NumberRow = { id: string; phone_number_id: string | null; access_token: string | null; display_phone: string | null }
+const NUMBER_COLS = 'id, phone_number_id, access_token, display_phone'
 
 /**
  * Telesure R7: /w/<code> → wa.me with the pre-filled message and
@@ -28,14 +32,14 @@ async function handle(request: Request, code: string, count: boolean) {
   const l = link as { id: string; account_id: string; prefill_text: string | null; whatsapp_config_id: string | null; enabled: boolean } | null
   if (!l || !l.enabled) return redirectTo(SHORT_LINK_FALLBACK)
 
-  let q = db.from('whatsapp_config').select('display_phone').eq('account_id', l.account_id)
+  let q = db.from('whatsapp_config').select(NUMBER_COLS).eq('account_id', l.account_id)
   q = l.whatsapp_config_id ? q.eq('id', l.whatsapp_config_id) : q.eq('is_default', true)
   const { data: cfg } = await q.maybeSingle()
-  let phone = (cfg as { display_phone?: string | null } | null)?.display_phone ?? null
+  let phone = cfg ? await ensureDisplayPhone(db, cfg as NumberRow) : null
   if (!phone && l.whatsapp_config_id) {
     // The chosen number was removed: fall back to the main number.
-    const { data: main } = await db.from('whatsapp_config').select('display_phone').eq('account_id', l.account_id).eq('is_default', true).maybeSingle()
-    phone = (main as { display_phone?: string | null } | null)?.display_phone ?? null
+    const { data: main } = await db.from('whatsapp_config').select(NUMBER_COLS).eq('account_id', l.account_id).eq('is_default', true).maybeSingle()
+    phone = main ? await ensureDisplayPhone(db, main as NumberRow) : null
   }
   if (!phone || phone.replace(/\D/g, '').length < 8) return redirectTo(SHORT_LINK_FALLBACK)
 
