@@ -691,7 +691,7 @@
       "segmentFilter": "저장된 세그먼트로 필터",
       "segmentAll": "모든 세그먼트",
       "exportBtn": "내보내기",
-      "exportHidden": "Customer numbers are hidden for your role, so contacts cannot be exported. Ask an owner or admin."
+      "exportHidden": "export contacts while customer numbers are hidden"
     },
     "form": {
       "addTitle": "연락처 추가",

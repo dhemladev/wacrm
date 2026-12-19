@@ -691,7 +691,7 @@
       "segmentFilter": "Filtrar por segmento salvo",
       "segmentAll": "Todos os segmentos",
       "exportBtn": "Exportar",
-      "exportHidden": "Customer numbers are hidden for your role, so contacts cannot be exported. Ask an owner or admin."
+      "exportHidden": "export contacts while customer numbers are hidden"
     },
     "form": {
       "addTitle": "Adicionar contato",
