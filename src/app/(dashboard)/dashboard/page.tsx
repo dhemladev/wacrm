@@ -31,6 +31,7 @@ import { OverviewHeader } from '@/components/dashboard/overview-header'
 import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
+import { GettingStartedCard } from '@/components/dashboard/getting-started-card'
 import { TeamCard } from '@/components/dashboard/team-card'
 
 const POLL_MS = 60_000
@@ -157,6 +158,8 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
+          {/* Telesure R7: the rest of the setup once chats have started. */}
+          <GettingStartedCard />
           <AttentionRow data={data} now={now} onlineCount={onlineCount} />
           <KpiRow data={data} currency={defaultCurrency} />
 

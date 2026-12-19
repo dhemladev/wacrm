@@ -273,6 +273,11 @@ export async function createClientAccount(
   }
 
   await updateClient(account.id, { name: input.company_name, subscription: input.subscription });
+  // Telesure R7: a client Telesure sets up isn't a self-serve trial, even if
+  // trials were on when the signup trigger created the subscription.
+  if (input.subscription.status !== 'trialing') {
+    await db.from('account_subscriptions').update({ trial_started_at: null, converted_at: null, trial_reminders: [] }).eq('account_id', account.id);
+  }
   return {
     account_id: account.id,
     invite_url: setPasswordUrl(origin, data.properties.hashed_token, 'invite'),

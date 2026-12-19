@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClientEditor } from '@/components/admin/client-editor';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { TrialActions } from '@/components/admin/trial-actions';
 import {
   getClient,
   getClientWallet,
@@ -54,6 +55,10 @@ export default async function AdminClientPage({ params }: Params) {
           </ul>
         )}
       </div>
+
+      {client.subscription?.status === 'trialing' && (
+        <TrialActions accountId={client.account_id} periodEnd={client.subscription.period_end} />
+      )}
 
       {client.whatsapp_numbers.length > 0 && (
         <WabaMoveCard endpoint={`/api/admin/clients/${client.account_id}/whatsapp-move`} />

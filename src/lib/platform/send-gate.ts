@@ -28,6 +28,7 @@ const cache = new Map<string, { status: EffectiveStatus | 'unknown'; at: number 
 export function clearSendGateCache(): void {
   cache.clear();
   walletCache.clear();
+  trialCache.clear();
   accountByPhone.clear();
 }
 
@@ -39,6 +40,18 @@ export class WalletEmptyError extends Error {
     this.name = 'WalletEmptyError';
   }
 }
+
+/** Telesure R7: the trial's template message limit is used up. */
+export class TrialLimitError extends Error {
+  constructor(cap: number) {
+    super(
+      `Your free trial includes ${cap} template messages and they are used up. Pick a plan in Billing to keep sending; replies to customers still work.`,
+    );
+    this.name = 'TrialLimitError';
+  }
+}
+
+const trialCache = new Map<string, { blockedCap: number | null; at: number }>();
 
 // Wallet balances move with every delivered message, so cache briefly.
 const WALLET_TTL_MS = 10_000;
@@ -80,6 +93,20 @@ export async function assertTemplateSendAllowed(phoneNumberId: string): Promise<
     walletCache.set(accountId, { canSend, at: Date.now() });
   }
   if (!canSend) throw new WalletEmptyError();
+
+  // Telesure R7: template cap during a free trial.
+  const trial = trialCache.get(accountId);
+  let blockedCap: number | null;
+  if (trial && Date.now() - trial.at < WALLET_TTL_MS) {
+    blockedCap = trial.blockedCap;
+  } else {
+    const { data: state, error: trialErr } = await supabaseAdmin().rpc('account_trial_state', { p_account_id: accountId });
+    if (trialErr) throw new Error(`trial gate: state lookup failed: ${trialErr.message}`);
+    const s = (state ?? {}) as { trialing?: boolean; cap?: number | null; used?: number };
+    blockedCap = s.trialing && s.cap != null && (s.used ?? 0) >= s.cap ? s.cap : null;
+    trialCache.set(accountId, { blockedCap, at: Date.now() });
+  }
+  if (blockedCap !== null) throw new TrialLimitError(blockedCap);
 }
 
 async function lookupStatus(phoneNumberId: string): Promise<EffectiveStatus | 'unknown'> {

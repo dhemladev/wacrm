@@ -1,8 +1,15 @@
 import { CompanySettingsForm } from '@/components/admin/company-settings-form';
-import { getCompanySettings } from '@/lib/platform/admin-data';
+import { TrialSettingsForm } from '@/components/admin/trial-settings-form';
+import { getCompanySettings, listPlans } from '@/lib/platform/admin-data';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
 
 export default async function AdminSettingsPage() {
-  const settings = await getCompanySettings();
+  const [settings, plans, trial] = await Promise.all([
+    getCompanySettings(),
+    listPlans(),
+    supabaseAdmin().from('platform_settings').select('trial_enabled, trial_plan_code, trial_days, trial_billing_mode, trial_template_cap').eq('id', 1).maybeSingle(),
+  ]);
+  const t = (trial.data ?? {}) as { trial_enabled?: boolean; trial_plan_code?: string | null; trial_days?: number; trial_billing_mode?: string; trial_template_cap?: number | null };
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
@@ -18,6 +25,20 @@ export default async function AdminSettingsPage() {
         )}
       </div>
       <CompanySettingsForm settings={settings} />
+
+      <div className="pt-4">
+        <h2 className="text-lg font-semibold text-foreground">Free trials</h2>
+      </div>
+      <TrialSettingsForm
+        settings={{
+          trial_enabled: t.trial_enabled === true,
+          trial_plan_code: t.trial_plan_code ?? null,
+          trial_days: t.trial_days ?? 14,
+          trial_billing_mode: t.trial_billing_mode ?? 'byo_meta',
+          trial_template_cap: t.trial_template_cap ?? null,
+        }}
+        plans={plans.map((p) => ({ code: p.code, name: p.name }))}
+      />
     </div>
   );
 }

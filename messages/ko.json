@@ -354,6 +354,21 @@
       "ratings": "Ratings",
       "happy": "Happy",
       "unassigned": "Unassigned"
+    },
+    "gettingStarted": {
+      "title": "Getting started",
+      "progress": "{done} of {total} done",
+      "hide": "Hide this list",
+      "go": "Go",
+      "steps": {
+        "whatsapp": "Connect your WhatsApp number",
+        "template": "Get a message template approved",
+        "teammate": "Invite a teammate",
+        "contacts": "Add or import your contacts",
+        "automation": "Turn on the AI agent or an automation",
+        "broadcast": "Send your first broadcast",
+        "plan": "Pick a plan before your trial ends"
+      }
     }
   },
   "Inbox": {
@@ -3227,7 +3242,8 @@
     "creating": "계정 만드는 중...",
     "submit": "계정 만들기",
     "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "trialBadge": "Start your {days}-day free trial. No card needed."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",

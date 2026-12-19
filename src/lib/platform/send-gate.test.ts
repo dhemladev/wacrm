@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   status: 'active' as string,
   configCalls: 0,
   canSend: true as boolean,
+  trial: { trialing: false } as Record<string, unknown>,
 }));
 
 vi.mock('@/lib/automations/admin-client', () => ({
@@ -22,12 +23,15 @@ vi.mock('@/lib/automations/admin-client', () => ({
     rpc: async (name: string) =>
       name === 'account_wallet_state'
         ? { data: { can_send_templates: h.canSend }, error: null }
-        : { data: { status: h.status }, error: null },
+        : name === 'account_trial_state'
+          ? { data: h.trial, error: null }
+          : { data: { status: h.status }, error: null },
   }),
 }));
 
 import {
   AccountInactiveError,
+  TrialLimitError,
   WalletEmptyError,
   assertSendingAllowed,
   assertTemplateSendAllowed,
@@ -42,6 +46,7 @@ beforeEach(() => {
   h.status = 'active';
   h.configCalls = 0;
   h.canSend = true;
+  h.trial = { trialing: false };
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -92,5 +97,21 @@ describe('assertTemplateSendAllowed', () => {
     h.config = null;
     h.canSend = false;
     await expect(assertTemplateSendAllowed('pn-x')).resolves.toBeUndefined();
+  });
+});
+
+describe('trial template cap (Telesure R7)', () => {
+  it('allows templates under the cap and with no cap', async () => {
+    h.trial = { trialing: true, cap: 100, used: 99 };
+    await expect(assertTemplateSendAllowed('pn-1')).resolves.toBeUndefined();
+    clearSendGateCache();
+    h.trial = { trialing: true, cap: null, used: 5000 };
+    await expect(assertTemplateSendAllowed('pn-1')).resolves.toBeUndefined();
+  });
+
+  it('blocks templates once the trial cap is used', async () => {
+    h.trial = { trialing: true, cap: 100, used: 100 };
+    await expect(assertTemplateSendAllowed('pn-1')).rejects.toBeInstanceOf(TrialLimitError);
+    await expect(assertTemplateSendAllowed('pn-1')).rejects.toThrow(/100 template messages/);
   });
 });

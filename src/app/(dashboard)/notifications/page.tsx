@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { BarChart3, Bell, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import { BarChart3, Bell, CheckCheck, Hourglass, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ import { notificationText } from "@/lib/notifications/notification-text";
 const TYPE_ICON: Partial<Record<Notification["type"], typeof Bell>> = {
   conversation_assigned: UserPlus,
   weekly_report: BarChart3,
+  trial_ending: Hourglass,
 };
 
 export default function NotificationsPage() {
@@ -150,6 +151,8 @@ export default function NotificationsPage() {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.type === "weekly_report") {
         router.push("/reports");
+      } else if (n.type === "trial_ending") {
+        router.push("/billing");
       }
     },
     [markRead, router],

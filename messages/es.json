@@ -354,6 +354,21 @@
       "ratings": "Ratings",
       "happy": "Happy",
       "unassigned": "Unassigned"
+    },
+    "gettingStarted": {
+      "title": "Getting started",
+      "progress": "{done} of {total} done",
+      "hide": "Hide this list",
+      "go": "Go",
+      "steps": {
+        "whatsapp": "Connect your WhatsApp number",
+        "template": "Get a message template approved",
+        "teammate": "Invite a teammate",
+        "contacts": "Add or import your contacts",
+        "automation": "Turn on the AI agent or an automation",
+        "broadcast": "Send your first broadcast",
+        "plan": "Pick a plan before your trial ends"
+      }
     }
   },
   "Inbox": {
@@ -3227,7 +3242,8 @@
     "creating": "Creando cuenta...",
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "trialBadge": "Start your {days}-day free trial. No card needed."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",

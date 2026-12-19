@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -38,6 +38,20 @@ function SignupPageInner() {
   const inviteToken = searchParams.get("invite");
   const t = useTranslations("SignupPage");
 
+  // Telesure R7: "Start your N-day free trial" when Telesure has trials on.
+  const [trialDays, setTrialDays] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/public/trial")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { enabled?: boolean; days?: number } | null) => {
+        if (alive && d?.enabled && d.days) setTrialDays(d.days);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -157,6 +171,11 @@ function SignupPageInner() {
           <CardDescription className="text-muted-foreground">
             {inviteToken ? t("descJoin") : t("desc")}
           </CardDescription>
+          {!inviteToken && trialDays && (
+            <p className="mt-2 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm text-primary">
+              {t("trialBadge", { days: trialDays })}
+            </p>
+          )}
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="flex flex-col gap-4">

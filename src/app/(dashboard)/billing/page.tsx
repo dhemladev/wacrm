@@ -182,7 +182,9 @@ export default function BillingPage() {
         <p className="mb-4 text-xs text-muted-foreground">
           {access?.status === 'past_due' || access?.status === 'expired'
             ? 'Your plan has ended. Renew to keep using the panel.'
-            : 'Pay for your next period in advance, or switch plans.'}
+            : access?.status === 'trialing'
+              ? 'You are on a free trial. Pick a plan now and your paid period starts when the trial ends, so you keep the remaining trial days.'
+              : 'Pay for your next period in advance, or switch plans.'}
         </p>
         <RenewCard currentCycle={access?.billing_cycle ?? 'monthly'} onPaid={() => window.location.reload()} />
       </div>
