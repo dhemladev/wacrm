@@ -19,6 +19,7 @@ import { explainMetaError } from './meta-error-explain';
 import { isNumericMetaId, phoneNumberBelongsToWaba } from './waba-pairing';
 import { encrypt } from './encryption';
 import { writeAudit } from '@/lib/audit/write';
+import { startCoexistenceSync } from './coexistence';
 
 export class SignupError extends Error {
   constructor(message: string, public status = 400, public step = 'save') {
@@ -37,6 +38,11 @@ export function embeddedSignupPublicConfig(): { appId: string; configId: string;
 /** On only when every piece is configured and the switch is set. */
 export function isEmbeddedSignupEnabled(): boolean {
   return process.env.EMBEDDED_SIGNUP_ENABLED === 'true' && Boolean(process.env.META_APP_SECRET) && embeddedSignupPublicConfig() !== null;
+}
+
+/** Telesure R7: Coexistence (WhatsApp Business app + WACRM) is also switched on. */
+export function isCoexistenceEnabled(): boolean {
+  return process.env.COEXISTENCE_ENABLED === 'true' && isEmbeddedSignupEnabled();
 }
 
 export function generatePin(): string {
@@ -67,7 +73,10 @@ export async function exchangeCodeForToken(code: string, fetcher: typeof fetch =
 export interface SignupInput {
   code: string;
   wabaId: string;
+  /** Empty when Meta's business-app finish event left it out (found after sign-in). */
   phoneNumberId: string;
+  /** Telesure R7: the number stays on the WhatsApp Business app too. */
+  coexistence?: boolean;
 }
 
 export function parseSignupInput(raw: unknown): SignupInput {
@@ -76,10 +85,11 @@ export function parseSignupInput(raw: unknown): SignupInput {
   const wabaId = typeof b.waba_id === 'string' ? b.waba_id.trim() : '';
   const phoneNumberId = typeof b.phone_number_id === 'string' ? b.phone_number_id.trim() : '';
   if (!code || code.length > 2000) throw new SignupError('The Facebook sign-in did not finish. Start again.', 400, 'login');
-  if (!isNumericMetaId(wabaId) || !isNumericMetaId(phoneNumberId)) {
+  const coexistence = b.coexistence === true;
+  if (!isNumericMetaId(wabaId) || (!isNumericMetaId(phoneNumberId) && !(coexistence && phoneNumberId === ''))) {
     throw new SignupError('Meta did not send the WhatsApp account details. Finish every step in the Facebook window.', 400, 'session');
   }
-  return { code, wabaId, phoneNumberId };
+  return { code, wabaId, phoneNumberId, ...(coexistence ? { coexistence } : {}) };
 }
 
 export interface SignupResult {
@@ -88,19 +98,20 @@ export interface SignupResult {
   displayPhone: string | null;
   registered: boolean;
   registrationError: string | null;
+  /** Telesure R7: Coexistence sync problems (the number itself is connected). */
+  syncError?: string | null;
 }
 
 export async function completeEmbeddedSignup(
   db: SupabaseClient,
   ctx: { accountId: string; userId: string },
   input: SignupInput,
-  deps: { exchange?: typeof exchangeCodeForToken } = {},
+  deps: { exchange?: typeof exchangeCodeForToken; startSync?: typeof startCoexistenceSync } = {},
 ): Promise<SignupResult> {
   const { accountId, userId } = ctx;
-  const { wabaId, phoneNumberId } = input;
-
-  const { data: elsewhere } = await db.from('whatsapp_config').select('account_id').eq('phone_number_id', phoneNumberId).neq('account_id', accountId).limit(1);
-  if (elsewhere && elsewhere.length > 0) throw new SignupError('This number is already connected to another workspace.', 409, 'save');
+  const { wabaId } = input;
+  let phoneNumberId = input.phoneNumberId;
+  const coexistence = input.coexistence === true;
 
   const { data: rows } = await db.from('whatsapp_config').select('id, waba_id, phone_number_id, is_default').eq('account_id', accountId);
   const current = (rows ?? []) as { id: string; waba_id: string | null; phone_number_id: string; is_default: boolean }[];
@@ -118,6 +129,11 @@ export async function completeEmbeddedSignup(
   let displayPhone: string | null = null;
   try {
     const numbers = await listWabaPhoneNumbers({ wabaId, accessToken: token });
+    // Business-app onboarding may report only the WABA: use its number.
+    if (!phoneNumberId) {
+      if (numbers.length !== 1) throw new SignupError('Meta did not say which number to connect. Start again and pick one number.', 400, 'session');
+      phoneNumberId = numbers[0].id;
+    }
     if (!phoneNumberBelongsToWaba(numbers, phoneNumberId)) throw new SignupError('Meta sent a number that is not in this WhatsApp Business Account.', 400, 'verify');
     const info = await verifyPhoneNumber({ phoneNumberId, accessToken: token });
     displayPhone = info.display_phone_number?.slice(0, 32) ?? null;
@@ -125,6 +141,9 @@ export async function completeEmbeddedSignup(
     if (err instanceof SignupError) throw err;
     throw new SignupError(explainMetaError(err, 'verify_number', { wabaId, phoneNumberId }).summary, 400, 'verify');
   }
+  const { data: elsewhere } = await db.from('whatsapp_config').select('account_id').eq('phone_number_id', phoneNumberId).neq('account_id', accountId).limit(1);
+  if (elsewhere && elsewhere.length > 0) throw new SignupError('This number is already connected to another workspace.', 409, 'save');
+
   try {
     await subscribeWabaToApp({ wabaId, accessToken: token });
   } catch (err) {
@@ -133,11 +152,16 @@ export async function completeEmbeddedSignup(
 
   const pin = generatePin();
   let registrationError: string | null = null;
-  try {
-    await registerPhoneNumber({ phoneNumberId, accessToken: token, pin });
-  } catch (err) {
-    registrationError = explainMetaError(err, 'register', { wabaId, phoneNumberId }).summary;
+  // A WhatsApp Business app number is already registered: Meta says to skip /register.
+  if (!coexistence) {
+    try {
+      await registerPhoneNumber({ phoneNumberId, accessToken: token, pin });
+    } catch (err) {
+      registrationError = explainMetaError(err, 'register', { wabaId, phoneNumberId }).summary;
+    }
   }
+  // Contacts and past chats can only be requested once, within 24 hours.
+  const sync = coexistence ? await (deps.startSync ?? startCoexistenceSync)({ phoneNumberId, accessToken: token }) : null;
 
   const now = new Date().toISOString();
   const encryptedToken = encrypt(token);
@@ -145,7 +169,7 @@ export async function completeEmbeddedSignup(
     phone_number_id: phoneNumberId,
     waba_id: wabaId,
     access_token: encryptedToken,
-    two_step_pin: registrationError ? null : encrypt(pin),
+    two_step_pin: registrationError || coexistence ? null : encrypt(pin),
     display_phone: displayPhone,
     status: registrationError ? 'disconnected' : 'connected',
     connected_at: registrationError ? null : now,
@@ -153,6 +177,17 @@ export async function completeEmbeddedSignup(
     subscribed_apps_at: now,
     last_registration_error: registrationError,
     updated_at: now,
+    ...(coexistence
+      ? {
+          coexistence: true,
+          coexistence_onboarded_at: now,
+          contacts_sync_request_id: sync?.contactsRequestId ?? null,
+          history_sync_request_id: sync?.historyRequestId ?? null,
+          history_sync_status: sync?.historyRequestId ? 'requested' : 'failed',
+          history_sync_progress: null,
+          coexistence_sync_error: sync?.error ?? null,
+        }
+      : {}),
   };
 
   const same = current.find((r) => r.phone_number_id === phoneNumberId);
@@ -188,7 +223,7 @@ export async function completeEmbeddedSignup(
     targetType: 'whatsapp_config',
     targetId: configId,
     summary: `Connected ${displayPhone ?? phoneNumberId} with Facebook`,
-    details: { waba_id: wabaId, main: isDefault, registered: !registrationError },
+    details: { waba_id: wabaId, main: isDefault, registered: !registrationError, coexistence },
   });
-  return { configId, isDefault, displayPhone, registered: !registrationError, registrationError };
+  return { configId, isDefault, displayPhone, registered: !registrationError, registrationError, syncError: sync?.error ?? null };
 }

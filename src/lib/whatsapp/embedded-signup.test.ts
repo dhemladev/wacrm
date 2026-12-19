@@ -133,4 +133,21 @@ describe('embedded signup', () => {
     expect(r.registered).toBe(false);
     expect(db.tables.whatsapp_config[0]).toMatchObject({ status: 'disconnected', two_step_pin: null });
   });
+
+  it('connects a WhatsApp Business app number without registering it and starts both syncs (Coexistence)', async () => {
+    expect(parseSignupInput({ code: 'c', waba_id: '111', phone_number_id: '', coexistence: true })).toMatchObject({ phoneNumberId: '', coexistence: true });
+    expect(() => parseSignupInput({ code: 'c', waba_id: '111', phone_number_id: '' })).toThrow(SignupError);
+    const startSync = vi.fn(async () => ({ contactsRequestId: 'rq-c', historyRequestId: 'rq-h', error: null }));
+    const db = fakeDb({ whatsapp_config: [], embedded_signup_attempts: [] });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const r = await completeEmbeddedSignup(db as any, { accountId: 'a1', userId: 'u1' }, { code: 'c', wabaId: '111', phoneNumberId: '', coexistence: true }, { exchange, startSync });
+    expect(meta.registerPhoneNumber).not.toHaveBeenCalled();
+    expect(startSync).toHaveBeenCalledWith({ phoneNumberId: '555', accessToken: expect.stringMatching(/^EAAG/) });
+    expect(r).toMatchObject({ registered: true, syncError: null });
+    expect(db.tables.whatsapp_config[0]).toMatchObject({ phone_number_id: '555', status: 'connected', coexistence: true, two_step_pin: null, contacts_sync_request_id: 'rq-c', history_sync_request_id: 'rq-h', history_sync_status: 'requested' });
+
+    meta.listWabaPhoneNumbers.mockResolvedValueOnce([{ id: '555' }, { id: '556' }]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await expect(completeEmbeddedSignup(fakeDb({ whatsapp_config: [] }) as any, { accountId: 'a2', userId: 'u1' }, { code: 'c', wabaId: '111', phoneNumberId: '', coexistence: true }, { exchange, startSync })).rejects.toThrow(/which number/);
+  });
 });

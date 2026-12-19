@@ -25,6 +25,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { routeConversation } from '@/lib/teams/route'
 import { attributeSource } from '@/lib/growth/links'
+import { captureCoexistenceEvent, isCoexistenceField } from '@/lib/whatsapp/coexistence'
 import { classifyOptKeyword } from '@/lib/contacts/opt-out'
 import {
   isChargeableStatus,
@@ -366,6 +367,16 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
         continue
       }
 
+      // Telesure R7 Coexistence: messages sent from the phone app, past
+      // chats and app contacts. Captured here, processed by the cron (a
+      // history chunk can hold thousands of messages). Never runs
+      // automations, AI or notifications.
+      const coexField = (change as { field?: string }).field
+      if (isCoexistenceField(coexField)) {
+        await captureCoexistenceEvent(supabaseAdmin(), coexField, change.value as unknown)
+        continue
+      }
+
       // Telesure R5: the business accepted the Marketing Messages API
       // terms (account_update / MM_LITE_TERMS_SIGNED).
       if ((change as { field?: string }).field === 'account_update') {
@@ -487,6 +498,18 @@ async function optOutAfterMarketingStop(accountId: string, wamid: string) {
 /** Telesure R5: account_update events (Marketing Messages API terms). */
 async function handleAccountUpdate(value: unknown) {
   const v = (value ?? {}) as { event?: string; waba_info?: { waba_id?: string } }
+  // Telesure R7 Coexistence: the business disconnected us in the phone app
+  // (Settings > Account > Business Platform). Deregister can't be used for
+  // these numbers, so just mark them disconnected.
+  const coexEvent = (v.event ?? '').toUpperCase()
+  if ((coexEvent === 'PARTNER_REMOVED' || coexEvent === 'ACCOUNT_OFFBOARDED') && v.waba_info?.waba_id) {
+    await supabaseAdmin()
+      .from('whatsapp_config')
+      .update({ status: 'disconnected', last_registration_error: 'Disconnected from the WhatsApp Business app.', updated_at: new Date().toISOString() })
+      .eq('waba_id', v.waba_info.waba_id)
+      .eq('coexistence', true)
+    return
+  }
   if (v.event !== 'MM_LITE_TERMS_SIGNED' || !v.waba_info?.waba_id) return
   await supabaseAdmin()
     .from('whatsapp_config')

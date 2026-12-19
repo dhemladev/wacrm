@@ -6,6 +6,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import {
   completeEmbeddedSignup,
   embeddedSignupPublicConfig,
+  isCoexistenceEnabled,
   isEmbeddedSignupEnabled,
   parseSignupInput,
   SignupError,
@@ -19,7 +20,9 @@ export async function GET() {
   try {
     const { accountId } = await getCurrentAccount()
     const enabled = isEmbeddedSignupEnabled() && (await accountHasFeature(accountId, 'embedded_signup'))
-    return NextResponse.json(enabled ? { enabled: true, ...embeddedSignupPublicConfig() } : { enabled: false })
+    // Telesure R7: offer "I already use the WhatsApp Business app" too.
+    const coexistence = enabled && isCoexistenceEnabled() && (await accountHasFeature(accountId, 'coexistence'))
+    return NextResponse.json(enabled ? { enabled: true, coexistence, ...embeddedSignupPublicConfig() } : { enabled: false })
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -37,6 +40,9 @@ export async function POST(request: Request) {
     const db = supabaseAdmin()
     try {
       const input = parseSignupInput(await request.json().catch(() => null))
+      if (input.coexistence && !(isCoexistenceEnabled() && (await accountHasFeature(accountId, 'coexistence')))) {
+        return NextResponse.json({ error: 'Connecting a WhatsApp Business app number is not available yet.' }, { status: 404 })
+      }
       const result = await completeEmbeddedSignup(db, { accountId, userId }, input)
       return NextResponse.json({ ok: true, ...result })
     } catch (err) {

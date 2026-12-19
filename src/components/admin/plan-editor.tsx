@@ -27,6 +27,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'sequences', label: 'Drip sequences' },
   { key: 'growth_tools', label: 'WhatsApp links & QR codes' },
   { key: 'website_widget', label: 'Website chat widget' },
+  { key: 'coexistence', label: 'WhatsApp Business app + WACRM (Coexistence)' },
 ];
 const CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
 const REGIONS: { key: 'IN' | 'default'; label: string }[] = [

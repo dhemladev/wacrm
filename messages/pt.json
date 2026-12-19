@@ -526,7 +526,11 @@
       "downloadFailed": "Não foi possível baixar o anexo",
       "viewImage": "Ver imagem",
       "expandVideo": "Expandir vídeo",
-      "imageAlt": "Imagem compartilhada"
+      "imageAlt": "Imagem compartilhada",
+      "fromPhoneBadge": "Phone",
+      "fromPhoneTitle": "Sent from the WhatsApp Business app on the phone",
+      "importedBadge": "Imported",
+      "importedTitle": "Imported from the WhatsApp Business app history"
     },
     "mediaViewer": {
       "counter": "{index} de {total}",
@@ -2402,7 +2406,16 @@
         "failed": "Could not connect. Try again or use the form below.",
         "sdkBlocked": "Facebook could not load. Turn off any blocker for this page and try again.",
         "connected": "Connected {phone}.",
-        "connectedNotRegistered": "Connected, but the number did not register with WhatsApp. Check the number status below."
+        "connectedNotRegistered": "Connected, but the number did not register with WhatsApp. Check the number status below.",
+        "coexTitle": "I already use the WhatsApp Business app on this number",
+        "coexBody": "Keep using the app on your phone. Messages you send from the phone show up here, and we can import up to 6 months of past chats and your app contacts if you agree in the app.",
+        "coexLimitSpeed": "Sending is limited to about 20 messages a second, so big broadcasts take longer.",
+        "coexLimitFeatures": "Groups, disappearing and view-once messages, live location, calls, catalog and quick replies stay in the app only. Broadcast lists in the app become read-only.",
+        "coexLimitApp": "Linked computers are disconnected once (link them again afterwards). WhatsApp for Windows is not supported.",
+        "coexLimitHistory": "Past chats and contacts can be imported only once, in the first 24 hours. Keep the app open on your phone while it syncs.",
+        "coexButton": "Connect my WhatsApp Business app number",
+        "coexConnected": "Connected {phone}. Your past chats and contacts are being imported.",
+        "coexSyncProblem": "Connected, but importing past chats or contacts did not start. Contact Telesure support within 24 hours so it can be retried."
       }
     },
     "sections": {

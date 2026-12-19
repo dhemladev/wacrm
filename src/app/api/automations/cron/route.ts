@@ -197,5 +197,15 @@ export async function GET(request: Request) {
     console.error('[cron] platform daily failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled, trialReminders, platformDaily, sequenceSends, sequenceEnrolled })
+  // Telesure R7: Coexistence — messages sent from the phone app, past chats
+  // and app contacts captured by the webhook (switched off until approved).
+  let coexistence: { processed: number; failed: number } | null = null
+  try {
+    const { runCoexistenceEvents } = await import('@/lib/whatsapp/coexistence')
+    coexistence = await runCoexistenceEvents(supabaseAdmin())
+  } catch (err) {
+    console.error('[cron] coexistence failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled, trialReminders, platformDaily, sequenceSends, sequenceEnrolled, coexistence })
 }

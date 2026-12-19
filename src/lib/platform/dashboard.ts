@@ -289,6 +289,7 @@ export async function runPlatformDaily(db: SupabaseClient = supabaseAdmin(), now
       // Telesure R7: WhatsApp link clicks are kept 180 days.
       const { error: pruneErr } = await db.rpc('prune_wa_link_clicks');
       if (pruneErr) console.warn('[platform-daily] prune link clicks failed:', pruneErr.message);
+      await db.rpc('prune_coexistence_events');
     }
   }
 

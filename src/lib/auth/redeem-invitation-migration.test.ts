@@ -102,6 +102,8 @@ const tablesWithoutDomainData = new Set([
   // Telesure fork (migration 926): WhatsApp links / widget and their clicks.
   "wa_links",
   "wa_link_clicks",
+  // Telesure fork (migration 929): Coexistence webhook capture (server-only, short-lived).
+  "coexistence_events",
 ]);
 
 function accountScopedTables(): Set<string> {

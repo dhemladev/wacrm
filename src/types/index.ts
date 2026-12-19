@@ -282,6 +282,10 @@ export interface Message {
    * badge in the inbox. Migration 033.
    */
   ai_generated?: boolean;
+  /** Telesure R7 Coexistence: sent from the WhatsApp Business app on the phone. */
+  sent_from_phone?: boolean;
+  /** Telesure R7 Coexistence: past message imported from the phone app. */
+  imported?: boolean;
   /**
    * Meta's reason for a failed send, from the `failed` status webhook's
    * `errors[0]` (code / title / error_data.details). Only set when

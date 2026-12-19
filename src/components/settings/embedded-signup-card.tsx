@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 interface PublicConfig {
   enabled: boolean;
+  /** Telesure R7: "I already use the WhatsApp Business app" is offered. */
+  coexistence?: boolean;
   appId?: string;
   configId?: string;
   version?: string;
@@ -62,6 +64,8 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
   const [cfg, setCfg] = useState<PublicConfig | null>(null);
   const [busy, setBusy] = useState(false);
   const session = useRef<{ waba_id?: string; phone_number_id?: string; done?: boolean }>({});
+  const coexMode = useRef(false);
+  const [showCoexInfo, setShowCoexInfo] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -118,7 +122,9 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
       // The session message can arrive just after the login callback.
       for (let i = 0; i < 20 && !session.current.done; i++) await new Promise((r) => setTimeout(r, 250));
       const { waba_id, phone_number_id } = session.current;
-      if (!waba_id || !phone_number_id) {
+      const coexistence = coexMode.current;
+      // Business-app onboarding may report only the account; the server finds the number.
+      if (!waba_id || (!phone_number_id && !coexistence)) {
         setBusy(false);
         toast.error(t('notFinished'));
         return;
@@ -126,7 +132,7 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
       const res = await fetch('/api/whatsapp/embedded-signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, waba_id, phone_number_id }),
+        body: JSON.stringify({ code, waba_id, phone_number_id: phone_number_id ?? '', coexistence }),
       });
       const body = await res.json().catch(() => ({}));
       setBusy(false);
@@ -134,17 +140,21 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
         toast.error(body.error || t('failed'));
         return;
       }
-      if (body.registered) toast.success(t('connected', { phone: body.displayPhone ?? phone_number_id }));
+      if (coexistence) {
+        if (body.syncError) toast.warning(t('coexSyncProblem'));
+        else toast.success(t('coexConnected', { phone: body.displayPhone ?? phone_number_id ?? '' }));
+      } else if (body.registered) toast.success(t('connected', { phone: body.displayPhone ?? phone_number_id }));
       else toast.warning(t('connectedNotRegistered'));
       onConnected();
     },
     [onConnected, t],
   );
 
-  async function start() {
+  async function start(coexistence = false) {
     if (!cfg?.appId || !cfg.configId) return;
     setBusy(true);
     session.current = {};
+    coexMode.current = coexistence;
     let fb: FbSdk;
     try {
       fb = await loadSdk(cfg.appId, cfg.version ?? 'v21.0');
@@ -166,7 +176,12 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
         config_id: cfg.configId,
         response_type: 'code',
         override_default_response_type: true,
-        extras: { setup: {}, featureType: '', sessionInfoVersion: '3' },
+        extras: {
+          setup: {},
+          // Telesure R7: Meta's flow for numbers already on the WhatsApp Business app.
+          featureType: coexistence ? 'whatsapp_business_app_onboarding' : '',
+          sessionInfoVersion: '3',
+        },
       },
     );
   }
@@ -187,6 +202,27 @@ export function EmbeddedSignupCard({ onConnected }: { onConnected: () => void })
           {busy ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
           {busy ? t('connecting') : t('button')}
         </Button>
+        {cfg.coexistence && (
+          <div className="space-y-2 rounded-md border border-border p-3">
+            <button type="button" className="text-left text-sm font-medium text-foreground underline-offset-2 hover:underline" onClick={() => setShowCoexInfo((v) => !v)}>
+              {t('coexTitle')}
+            </button>
+            {showCoexInfo && (
+              <>
+                <p className="text-xs text-muted-foreground">{t('coexBody')}</p>
+                <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                  <li>{t('coexLimitSpeed')}</li>
+                  <li>{t('coexLimitFeatures')}</li>
+                  <li>{t('coexLimitApp')}</li>
+                  <li>{t('coexLimitHistory')}</li>
+                </ul>
+                <Button variant="outline" size="sm" onClick={() => void start(true)} disabled={busy}>
+                  {t('coexButton')}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">{t('hint')}</p>
       </CardContent>
     </Card>

@@ -27,7 +27,8 @@ export type PlanFeature =
   | 'embedded_signup'
   | 'sequences'
   | 'growth_tools'
-  | 'website_widget';
+  | 'website_widget'
+  | 'coexistence';
 
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { access: AccountAccess | null; at: number }>();

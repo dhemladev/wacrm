@@ -472,6 +472,14 @@ export function MessageBubble({
               (always outbound, so it sits on the primary fill). Lets
               agents tell an AI reply from their own / a Flow's at a
               glance. */}
+          {(message.sent_from_phone || message.imported) && (
+            <span
+              className="inline-flex items-center rounded-full bg-black/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide opacity-80"
+              title={message.imported ? t("importedTitle") : t("fromPhoneTitle")}
+            >
+              {message.imported ? t("importedBadge") : t("fromPhoneBadge")}
+            </span>
+          )}
           {message.ai_generated && (
             <span
               className="inline-flex items-center gap-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-foreground"
