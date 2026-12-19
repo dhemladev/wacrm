@@ -690,7 +690,8 @@
       "selectContact": "Select {name}",
       "segmentFilter": "Filter by saved segment",
       "segmentAll": "All segments",
-      "exportBtn": "Export"
+      "exportBtn": "Export",
+      "exportHidden": "Customer numbers are hidden for your role, so contacts cannot be exported. Ask an owner or admin."
     },
     "form": {
       "addTitle": "Add Contact",

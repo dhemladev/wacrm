@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { viewerCanSeePhones } from '@/lib/contacts/phone-mask';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -96,6 +97,18 @@ export default function ContactsPage() {
   // Saved segment filter (Telesure R2). Exclusive with the tag filter.
   const platformAccess = useAccountAccess();
   const { accountId: authAccountId } = useAuth();
+  // Telesure R7: people with hidden numbers can't export (the server refuses too).
+  const [phonesVisible, setPhonesVisible] = useState(true);
+  useEffect(() => {
+    if (!authAccountId) return;
+    let alive = true;
+    void viewerCanSeePhones(createClient(), authAccountId).then((ok) => {
+      if (alive) setPhonesVisible(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [authAccountId]);
   const segmentsAllowed = !platformAccess || hasFeature(platformAccess, 'retargeting');
   // Telesure R7: drip sequences (Growth and up).
   const sequencesAllowed = !!platformAccess && hasFeature(platformAccess, 'sequences');
@@ -455,12 +468,19 @@ export default function ContactsPage() {
             </Button>
           )}
           {/* Telesure R5: CSV export (role permission; recorded in the audit log). */}
-          <a href="/api/contacts/export" download>
-            <Button variant="outline" className="border-border text-muted-foreground hover:bg-muted">
+          {phonesVisible ? (
+            <a href="/api/contacts/export" download>
+              <Button variant="outline" className="border-border text-muted-foreground hover:bg-muted">
+                <Download className="size-4" />
+                {t('exportBtn')}
+              </Button>
+            </a>
+          ) : (
+            <GatedButton variant="outline" canAct={false} gateReason={t('exportHidden')} className="border-border text-muted-foreground hover:bg-muted">
               <Download className="size-4" />
               {t('exportBtn')}
-            </Button>
-          </a>
+            </GatedButton>
+          )}
           <GatedButton
             variant="outline"
             canAct={canEdit}
