@@ -82,7 +82,7 @@ export function Step3Personalize({
       const [fieldsRes, contactRes] = await Promise.all([
         supabase.from('custom_fields').select('*').order('field_name'),
         supabase
-          .from('contacts')
+          .from('contacts_safe')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(1)

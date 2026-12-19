@@ -11,12 +11,12 @@ export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> 
   const [msgs, contacts, deals, broadcasts, autoLogs] = await Promise.all([
     db
       .from('messages')
-      .select('id, content_text, sender_type, created_at, conversation_id, conversations(contact_id, contacts(name, phone))')
+      .select('id, content_text, sender_type, created_at, conversation_id, conversations(contact_id, contacts:contacts_safe(name, phone))')
       .eq('sender_type', 'customer')
       .order('created_at', { ascending: false })
       .limit(40),
     db
-      .from('contacts')
+      .from('contacts_safe')
       .select('id, name, phone, created_at')
       .order('created_at', { ascending: false })
       .limit(10),
@@ -32,7 +32,7 @@ export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> 
       .limit(5),
     db
       .from('automation_logs')
-      .select('id, trigger_event, status, created_at, automation:automations(name), contact:contacts(name, phone)')
+      .select('id, trigger_event, status, created_at, automation:automations(name), contact:contacts_safe(name, phone)')
       .order('created_at', { ascending: false })
       .limit(10),
   ])

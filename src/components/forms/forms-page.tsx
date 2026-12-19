@@ -646,7 +646,7 @@ function FormResponses({ form, onClose }: { form: FormRecord; onClose: () => voi
     let alive = true;
     createClient()
       .from('form_responses')
-      .select('id, created_at, answers, contact:contacts(name, phone)')
+      .select('id, created_at, answers, contact:contacts_safe(name, phone)')
       .eq('form_id', form.id)
       .order('created_at', { ascending: false })
       .limit(500)

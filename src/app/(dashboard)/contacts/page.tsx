@@ -62,6 +62,7 @@ import { resolveAudienceContacts } from '@/lib/broadcast-audience';
 import { filterContactsInMemory, listSegments, type ContactSegment } from '@/lib/segments';
 import { phoneCountryLikePattern } from '@/lib/contacts/phone-country';
 import { useCan } from '@/hooks/use-can';
+import { useAuth } from '@/hooks/use-auth';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -94,6 +95,7 @@ export default function ContactsPage() {
   const [countryCode, setCountryCode] = useState<string | null>(null);
   // Saved segment filter (Telesure R2). Exclusive with the tag filter.
   const platformAccess = useAccountAccess();
+  const { accountId: authAccountId } = useAuth();
   const segmentsAllowed = !platformAccess || hasFeature(platformAccess, 'retargeting');
   // Telesure R7: drip sequences (Growth and up).
   const sequencesAllowed = !!platformAccess && hasFeature(platformAccess, 'sequences');
@@ -202,14 +204,21 @@ export default function ContactsPage() {
       count = rows.length > 0 ? Number(rows[0].total_count) : 0;
       countIsExact = rows.length > 0;
     } else {
+      // Telesure R7: a full number (8+ digits) also finds contacts whose
+      // number is hidden from this viewer.
+      let fullNumberIds: string[] = [];
+      if (authAccountId && term.replace(/\D/g, '').length >= 8) {
+        const { data: ids } = await supabase.rpc('contact_ids_by_phone', { p_account: authAccountId, p_phone: term });
+        fullNumberIds = ((ids ?? []) as unknown[]).map((v) => (typeof v === 'string' ? v : (v as { contact_ids_by_phone: string }).contact_ids_by_phone)).filter(Boolean);
+      }
       let query = supabase
-        .from('contacts')
+        .from('contacts_safe')
         .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(from, to);
 
       const searchFilter = contactSearchFilter(term, { includeEmail: true });
-      if (searchFilter) query = query.or(searchFilter);
+      if (searchFilter) query = query.or(fullNumberIds.length ? `${searchFilter},id.in.(${fullNumberIds.join(',')})` : searchFilter);
       if (phonePattern) query = query.like('phone_normalized', phonePattern);
 
       const { data, count: exactCount, error } = await query;
@@ -267,7 +276,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t, segmentId, segments]);
+  }, [supabase, authAccountId, page, search, selectedTagIds, countryCode, tagsMap, t, segmentId, segments]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not

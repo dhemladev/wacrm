@@ -17,7 +17,7 @@ export async function GET() {
       supabase.from('ad_conversion_settings').select(COLUMNS).eq('account_id', accountId).maybeSingle(),
       supabase
         .from('conversion_events')
-        .select('id, event_name, value, currency, status, last_error, created_at, sent_at, contact:contacts(name, phone)')
+        .select('id, event_name, value, currency, status, last_error, created_at, sent_at, contact:contacts_safe(name, phone)')
         .eq('account_id', accountId)
         .order('created_at', { ascending: false })
         .limit(20),

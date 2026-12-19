@@ -43,14 +43,25 @@ export async function findExistingContact(
   if (!normalized) return null;
 
   const { data, error } = await db
-    .from("contacts")
+    .from("contacts_safe")
     .select("*")
     .eq("account_id", accountId)
     .in("phone_normalized", phoneVariants(normalized));
 
   if (error || !data) return null;
 
-  return pickBestPhoneMatch(data as ExistingContact[], phone);
+  if (data.length > 0) return pickBestPhoneMatch(data as ExistingContact[], phone);
+
+  // Telesure R7: a viewer who sees masked numbers can't match on the
+  // number column, so ask the database for an exact full-number match.
+  if (typeof (db as { rpc?: unknown }).rpc !== "function") return null;
+  const { data: ids } = await db.rpc("contact_ids_by_phone", { p_account: accountId, p_phone: normalized });
+  const idList = ((ids ?? []) as unknown[])
+    .map((v) => (typeof v === "string" ? v : (v as { contact_ids_by_phone?: string })?.contact_ids_by_phone))
+    .filter((v): v is string => !!v);
+  if (idList.length === 0) return null;
+  const { data: rows } = await db.from("contacts_safe").select("*").eq("account_id", accountId).in("id", idList).limit(1);
+  return ((rows ?? [])[0] as ExistingContact | undefined) ?? null;
 }
 
 export function pickBestPhoneMatch<T extends { phone: string }>(

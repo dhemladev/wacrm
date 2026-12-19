@@ -149,6 +149,8 @@ vi.mock('@/lib/flows/admin-client', () => ({
       const b: Record<string, unknown> = {}
       const chain = () => b
       for (const m of ['update', 'eq', 'select']) b[m] = vi.fn(chain)
+      // Telesure R7: the send path reads the contact's number here.
+      b.maybeSingle = vi.fn(async () => ({ data: { id: 'contact-1', phone: '+15551234567', wa_user_id: null }, error: null }))
       b.then = (resolve: (v: unknown) => unknown) =>
         resolve({ data: null, error: null })
       return b

@@ -4,6 +4,7 @@ import { sendReactionMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { loadSendConfig } from '@/lib/whatsapp/numbers';
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
 
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, account_id, whatsapp_config_id, contact:contacts(phone, wa_user_id)')
+      .select('id, account_id, whatsapp_config_id, contact_id')
       .eq('id', targetMessage.conversation_id)
       .eq('account_id', accountId)
       .maybeSingle();
@@ -86,9 +87,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const contact = Array.isArray(conversation.contact)
-      ? conversation.contact[0]
-      : conversation.contact;
+    // Telesure R7: the number comes from the service role (signed-in
+    // users can't read it directly), scoped to this account.
+    const { data: contact } = await supabaseAdmin()
+      .from('contacts')
+      .select('phone, wa_user_id')
+      .eq('id', conversation.contact_id)
+      .eq('account_id', accountId)
+      .maybeSingle();
     // Phone number, or the business-scoped user ID for a contact Meta
     // never gave us a number for (issue #519).
     const sendTarget = resolveContactSendTarget(contact);

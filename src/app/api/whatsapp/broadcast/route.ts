@@ -18,12 +18,14 @@ import {
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 import { getOptedOutPhones, isPhoneOptedOut } from '@/lib/contacts/opt-out'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 
 const t = getT('Api')
 const tOptOut = getT('OptOut')
 
 interface BroadcastResult {
   phone: string
+  contact_id?: string
   status: 'sent' | 'failed'
   whatsapp_message_id?: string
   error?: string
@@ -53,6 +55,9 @@ interface BroadcastResult {
  */
 interface NewRecipient {
   phone: string
+  /** Telesure R7: when set, the message goes to this contact's stored
+   *  number (looked up here), and `phone` is only echoed back. */
+  contact_id?: string
   /** Body variable values, one per {{N}}. Legacy field. */
   params?: string[]
   /**
@@ -168,17 +173,36 @@ export async function POST(request: Request) {
 
     // Contacts who replied STOP never receive broadcasts. Loaded once
     // per batch; the set is small (only opted-out contacts).
-    const optedOutPhones = await getOptedOutPhones(supabase, accountId)
+    const optedOutPhones = await getOptedOutPhones(supabaseAdmin(), accountId)
+
+    // Telesure R7: the browser may hold masked numbers, so recipients
+    // that name a contact are sent to the number stored for it.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const contactIds = [...new Set(recipients.map((r) => r.contact_id).filter((id): id is string => typeof id === 'string' && UUID_RE.test(id)))]
+    const realPhones = new Map<string, string>()
+    for (let i = 0; i < contactIds.length; i += 500) {
+      const { data: rows } = await supabaseAdmin()
+        .from('contacts')
+        .select('id, phone')
+        .eq('account_id', accountId)
+        .in('id', contactIds.slice(i, i + 500))
+      for (const row of (rows ?? []) as { id: string; phone: string | null }[]) {
+        if (row.phone) realPhones.set(row.id, row.phone)
+      }
+    }
 
     const results: BroadcastResult[] = []
     let sentCount = 0
     let failedCount = 0
 
     for (const recipient of recipients) {
-      const sanitized = sanitizePhoneForMeta(recipient.phone)
+      const echo = recipient.contact_id ? { contact_id: recipient.contact_id } : {}
+      const sendPhone = recipient.contact_id ? realPhones.get(recipient.contact_id) ?? '' : recipient.phone
+      const sanitized = sanitizePhoneForMeta(sendPhone)
 
       if (!isValidE164(sanitized)) {
         results.push({
+          ...echo,
           phone: recipient.phone,
           status: 'failed',
           error: t('broadcast.invalidPhoneFormat'),
@@ -189,6 +213,7 @@ export async function POST(request: Request) {
 
       if (isPhoneOptedOut(optedOutPhones, sanitized)) {
         results.push({
+          ...echo,
           phone: recipient.phone,
           status: 'failed',
           error: tOptOut('contactOptedOut'),
@@ -233,6 +258,7 @@ export async function POST(request: Request) {
 
       if (sentMessageId) {
         results.push({
+          ...echo,
           phone: recipient.phone,
           status: 'sent',
           whatsapp_message_id: sentMessageId,
@@ -240,10 +266,11 @@ export async function POST(request: Request) {
         sentCount++
       } else {
         console.error(
-          `Failed to send broadcast to ${recipient.phone}:`,
+          `Failed to send broadcast to ${recipient.contact_id ?? recipient.phone}:`,
           lastError
         )
         results.push({
+          ...echo,
           phone: recipient.phone,
           status: 'failed',
           error: lastError || t('common.unknownError'),

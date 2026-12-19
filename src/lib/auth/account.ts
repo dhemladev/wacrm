@@ -214,6 +214,8 @@ export const PERMISSION_KEYS = [
   "templates_manage",
   // Telesure R6: workspace reports (owners and admins always).
   "reports_view",
+  // Telesure R7: full customer numbers while hiding is on (migration 927).
+  "contacts_phone_view",
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 

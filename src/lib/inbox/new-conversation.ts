@@ -17,7 +17,7 @@ export async function searchNewConversationContacts(
   rawSearch: string,
 ): Promise<NewConversationContact[]> {
   let query = db
-    .from("contacts")
+    .from("contacts_safe")
     .select(NEW_CONVERSATION_CONTACT_COLUMNS)
     .eq("account_id", accountId)
     .order("name")

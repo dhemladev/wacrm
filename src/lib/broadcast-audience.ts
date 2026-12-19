@@ -196,7 +196,7 @@ export function fetchContactsByIds(
 ): Promise<Contact[]> {
   return withContext('contacts', () =>
     fetchAllInChunks<Contact, string>(ids, (slice, from, to) =>
-      db.from('contacts').select('*').in('id', slice).order('id').range(from, to),
+      db.from('contacts_safe').select('*').in('id', slice).order('id').range(from, to),
     ),
   );
 }
@@ -207,7 +207,7 @@ export function fetchAllContacts(
 ): Promise<Contact[]> {
   return withContext('contacts', () =>
     fetchAllPages<Contact>((from, to) => {
-      const query = db.from('contacts').select('*');
+      const query = db.from('contacts_safe').select('*');
       const filtered = phonePattern
         ? query.like('phone_normalized', phonePattern)
         : query;
@@ -223,7 +223,7 @@ export function fetchCountryContactIds(
   return withContext('contacts by country', async () => {
     const rows = await fetchAllPages<{ id: string }>((from, to) =>
       db
-        .from('contacts')
+        .from('contacts_safe')
         .select('id')
         .like('phone_normalized', phonePattern)
         .order('id')

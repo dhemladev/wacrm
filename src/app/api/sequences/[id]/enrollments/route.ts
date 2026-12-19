@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: Params) {
     // but contact names come through their normal contact access.
     let q = ctx.supabase
       .from('sequence_enrollments')
-      .select('id, contact_id, status, next_position, next_run_at, stop_reason, enrolled_at, last_sent_at, finished_at, source, contact:contacts(name, phone)')
+      .select('id, contact_id, status, next_position, next_run_at, stop_reason, enrolled_at, last_sent_at, finished_at, source, contact:contacts_safe(name, phone)')
       .eq('sequence_id', id)
       .eq('account_id', ctx.accountId)
       .order('enrolled_at', { ascending: false })

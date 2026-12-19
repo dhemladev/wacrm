@@ -196,7 +196,7 @@ export default function BroadcastDetailPage() {
       const recs = await fetchAllPages<BroadcastRecipient>((from, to) =>
         supabase
           .from('broadcast_recipients')
-          .select('*, contact:contacts(*)')
+          .select('*, contact:contacts_safe(*)')
           .eq('broadcast_id', broadcastId)
           .order('created_at', { ascending: false })
           .order('id')

@@ -110,7 +110,7 @@ export function ContactDetailView({
     setLoading(true);
 
     const { data } = await supabase
-      .from('contacts')
+      .from('contacts_safe')
       .select('*')
       .eq('id', contactId)
       .single();
@@ -215,7 +215,8 @@ export function ContactDetailView({
     // and a country code (issue #586). Unchanged numbers — including the
     // digits-only form the inbound webhook stores — are left alone so a
     // name/email edit is never blocked by the phone field.
-    const phoneChanged = editPhone.trim() !== (contact?.phone ?? '');
+    const phoneMasked = !!contact?.phone_masked;
+    const phoneChanged = !phoneMasked && editPhone.trim() !== (contact?.phone ?? '');
     if (phoneChanged && !parseInternationalPhone(editPhone)) {
       toast.error(t('toastPhoneNeedsCountryCode'));
       return;
@@ -226,7 +227,7 @@ export function ContactDetailView({
       .from('contacts')
       .update({
         name: editName.trim() || null,
-        phone: editPhone.trim(),
+        ...(phoneMasked ? {} : { phone: editPhone.trim() }),
         email: editEmail.trim() || null,
         company: editCompany.trim() || null,
         updated_at: new Date().toISOString(),
@@ -506,6 +507,8 @@ export function ContactDetailView({
                     <Input
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
+                      disabled={!!contact?.phone_masked}
+                      title={contact?.phone_masked ? t('phoneHidden') : undefined}
                       className="bg-muted border-border text-foreground h-8 text-sm"
                     />
                   </div>

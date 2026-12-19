@@ -136,7 +136,7 @@ export function DealForm({
     const seq = ++contactSearchSeq.current;
     const timer = setTimeout(async () => {
       let query = supabase
-        .from("contacts")
+        .from("contacts_safe")
         .select("*")
         .eq("account_id", accountId)
         .order("name")

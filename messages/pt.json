@@ -792,7 +792,8 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "phoneHidden": "The number is hidden for your role."
     },
     "importModal": {
       "title": "Importar contatos",
@@ -3094,9 +3095,13 @@
         "reports_view": {
           "label": "See reports",
           "hint": "Workspace reports and the weekly summary numbers. Off: only their own agent numbers."
+        },
+        "contacts_phone_view": {
+          "label": "See full customer numbers",
+          "hint": "Only matters when \"Hide customer numbers\" is on. Off: numbers are masked."
         }
       },
-      "viewerHint": "Viewers can only read; only \"See all chats\" and \"See reports\" apply to them.",
+      "viewerHint": "Viewers can only read; only \"See all chats\", \"See reports\" and \"See full customer numbers\" apply to them.",
       "save": "Save role",
       "cancel": "Cancel",
       "saved": "Role saved.",
@@ -3237,6 +3242,18 @@
       "secretOnce": "Signing secret (shown once — store it in your server to verify requests):",
       "copied": "Copied",
       "done": "Done"
+    },
+    "phonePrivacy": {
+      "title": "Hide customer numbers",
+      "description": "Show agents and viewers masked numbers (like +9198•••••321) instead of the full number.",
+      "switch": "Hide customer phone numbers from agents",
+      "who": "Owners and admins always see full numbers. A custom role can be allowed with \"See full customer numbers\".",
+      "what": "Applies everywhere in the app: inbox, contacts, deals, reports and downloads. People with hidden numbers can still chat, send broadcasts and find a contact by typing the full number, but cannot export contacts.",
+      "limits": "Numbers customers type inside messages, phone-type custom fields and the API are not hidden.",
+      "adminsOnly": "Only owners and admins can change this.",
+      "turnedOn": "Customer numbers are now hidden from agents.",
+      "turnedOff": "Agents can see customer numbers again.",
+      "failed": "Could not change the setting."
     }
   },
   "SignupPage": {

@@ -45,7 +45,7 @@ describe("searchNewConversationContacts", () => {
     const result = await searchNewConversationContacts(db, "acct-1", "");
 
     expect(result).toEqual(contacts);
-    expect(calls).toContainEqual({ method: "from", args: ["contacts"] });
+    expect(calls).toContainEqual({ method: "from", args: ["contacts_safe"] });
     expect(calls).toContainEqual({ method: "eq", args: ["account_id", "acct-1"] });
     expect(calls).toContainEqual({ method: "limit", args: [CONTACT_PICKER_LIMIT] });
     expect(calls.some((c) => c.method === "or")).toBe(false);

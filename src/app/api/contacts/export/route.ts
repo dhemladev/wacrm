@@ -1,5 +1,7 @@
 import { requirePermission, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
+import { NextResponse } from 'next/server';
+import { viewerCanSeePhones } from '@/lib/contacts/phone-mask';
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
 import { clientIp, csvResponse, toCsv } from '@/lib/csv/csv';
 
@@ -18,6 +20,10 @@ export async function GET(request: Request) {
     const ctx = await requirePermission('contacts_export');
     const limit = checkRateLimit(`contacts-export:${ctx.userId}`, RATE_LIMITS.adminAction);
     if (!limit.success) return rateLimitResponse(limit);
+    // Telesure R7: no export while numbers are hidden from this user.
+    if (!(await viewerCanSeePhones(ctx.supabase, ctx.accountId))) {
+      return NextResponse.json({ error: 'Customer numbers are hidden for your role, so contacts cannot be exported. Ask an owner or admin.' }, { status: 403 });
+    }
     const db = supabaseAdmin();
 
     const { data: fields } = await db.from('custom_fields').select('id, field_name').eq('account_id', ctx.accountId).order('field_name');

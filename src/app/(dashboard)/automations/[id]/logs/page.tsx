@@ -49,7 +49,7 @@ export default function AutomationLogsPage({
             .maybeSingle(),
           supabase
             .from("automation_logs")
-            .select("*, contact:contacts(id, name, phone)")
+            .select("*, contact:contacts_safe(id, name, phone)")
             .eq("automation_id", id)
             .order("created_at", { ascending: false })
             .limit(100),

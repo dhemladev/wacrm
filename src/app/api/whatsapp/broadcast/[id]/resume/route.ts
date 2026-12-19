@@ -85,8 +85,10 @@ export async function POST(
     }
     claimedId = id;
 
+    // Telesure R7: the plan reads recipients' numbers, which signed-in
+    // users can't read directly; the broadcast was account-checked above.
     const { plan, remaining, unsendable } = await planBroadcastResume(
-      supabase,
+      supabaseAdmin(),
       accountId,
       id,
       scope

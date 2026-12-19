@@ -26,7 +26,9 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
   const requests: Request[] = [];
 
   const db = {
-    from(table: string) {
+    from(name: string) {
+      // Telesure R7: contacts are read through the masked view.
+      const table = name === 'contacts_safe' ? 'contacts' : name;
       const filters: ((row: Row) => boolean)[] = [];
       let orderBy: string | null = null;
       let window: [number, number] | null = null;

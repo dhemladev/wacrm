@@ -182,14 +182,24 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
   isLegacyFormat: () => false,
 }));
 
+// Telesure R7: the contact (with its number) is read by the service role.
+const adminContact = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
 vi.mock('@/lib/flows/admin-client', () => ({
-  // Only used for the best-effort "pause active flow run" write.
+  // Contact lookup + the best-effort "pause active flow run" write.
   supabaseAdmin: () => ({
-    from: () => ({
-      update: () => ({
-        eq: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
-      }),
-    }),
+    from: (table: string) => {
+      const read: Record<string, unknown> = {
+        select: () => read,
+        eq: () => read,
+        maybeSingle: async () => ({ data: table === 'contacts' ? adminContact.current : null, error: null }),
+      };
+      return {
+        ...read,
+        update: () => ({
+          eq: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+        }),
+      };
+    },
   }),
 }));
 
@@ -214,9 +224,10 @@ function sendPathDb(
   captured: CapturedWrites,
   contact: Record<string, unknown> = { id: 'ct-1', phone: '+15551234567' }
 ): SupabaseClient {
+  adminContact.current = contact;
   const conversation = {
     id: 'cv-1',
-    contact,
+    contact_id: contact.id,
   };
   const config = {
     id: 'cfg-1',

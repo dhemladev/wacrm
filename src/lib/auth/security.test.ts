@@ -58,6 +58,7 @@ describe('roles and audit helpers', () => {
       automations_manage: true,
       templates_manage: false,
       reports_view: false,
+      contacts_phone_view: false,
     });
     expect(Object.entries(defaultPermissions('viewer')).filter(([, v]) => v)).toEqual([['chats_all', true]]);
   });

@@ -226,9 +226,12 @@ export async function sendMessageToConversation(
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
 
   // Conversation + contact, account-scoped.
+  // The caller's client checks access to the conversation; the contact
+  // (with its number, which signed-in users can't read directly since
+  // Telesure R7) comes from the service role, scoped to the account.
   const { data: conversation, error: convError } = await db
     .from('conversations')
-    .select('*, contact:contacts(*)')
+    .select('*')
     .eq('id', conversationId)
     .eq('account_id', accountId)
     .single();
@@ -237,7 +240,14 @@ export async function sendMessageToConversation(
     throw new SendMessageError('not_found', 'Conversation not found', 404);
   }
 
-  const contact = conversation.contact;
+  const { data: contact } = conversation.contact_id
+    ? await supabaseAdmin()
+        .from('contacts')
+        .select('*')
+        .eq('id', conversation.contact_id)
+        .eq('account_id', accountId)
+        .maybeSingle()
+    : { data: null };
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted

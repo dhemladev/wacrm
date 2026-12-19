@@ -115,6 +115,8 @@ function heldLeaseOrThrow(result: DeliveryLeaseResult): string {
 
 interface BroadcastApiResult {
   phone: string;
+  /** Telesure R7: echoed back so masked numbers can't be confused. */
+  contact_id?: string;
   status: 'sent' | 'failed';
   whatsapp_message_id?: string;
   error?: string;
@@ -242,28 +244,39 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
     // Scoping to `user_id` missed rows a teammate created on a shared
     // account, so those numbers looked new and their inserts collided
     // with the account-wide unique index.
-    let existing: Contact[];
+    // Telesure R7: numbers may be hidden from this user, so the match on
+    // the full number happens in the database (contacts_by_phones) and
+    // the rows are read through the masked view.
+    const lookup = async (wanted: string[]): Promise<Map<string, Contact>> => {
+      const found = new Map<string, Contact>();
+      for (let i = 0; i < wanted.length; i += 1000) {
+        const { data: pairs, error } = await supabase.rpc('contacts_by_phones', {
+          p_account: accountId,
+          p_phones: wanted.slice(i, i + 1000),
+        });
+        if (error) throw new Error(error.message);
+        const idByKey = new Map(((pairs ?? []) as { phone_key: string; contact_id: string }[]).map((p) => [p.phone_key, p.contact_id]));
+        const ids = [...new Set(idByKey.values())];
+        const rows = ids.length
+          ? await fetchAllInChunks<Contact, string>(ids, (slice, from, to) =>
+              supabase.from('contacts_safe').select('*').in('id', slice).order('id').range(from, to),
+            )
+          : [];
+        const rowById = new Map(rows.map((r) => [r.id, r]));
+        for (const [key, id] of idByKey) {
+          const row = rowById.get(id);
+          if (row) found.set(key, row);
+        }
+      }
+      return found;
+    };
+
+    let byKey: Map<string, Contact>;
     try {
-      existing = await fetchAllInChunks<Contact, string>(
-        keys,
-        (slice, from, to) =>
-          supabase
-            .from('contacts')
-            .select('*')
-            .eq('account_id', accountId)
-            .in('phone_normalized', slice)
-            .order('id')
-            .range(from, to),
-      );
+      byKey = await lookup(keys);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       throw new Error(t('lookupCsvContactsFailed', { error: message }));
-    }
-
-    const byKey = new Map<string, Contact>();
-    for (const c of existing) {
-      const key = normalizeKey(c.phone ?? '');
-      if (key) byKey.set(key, c);
     }
 
     // Insert only missing contacts, in one batch per 200 rows (PostgREST
@@ -281,17 +294,16 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
     const INSERT_CHUNK = 200;
     for (let i = 0; i < missing.length; i += INSERT_CHUNK) {
       const chunk = missing.slice(i, i + INSERT_CHUNK);
-      const { data: inserted, error: insertErr } = await supabase
+      const { error: insertErr } = await supabase
         .from('contacts')
-        .insert(chunk)
-        .select();
+        .insert(chunk);
       if (insertErr) {
         throw new Error(t('createCsvContactsFailed', { error: insertErr.message }));
       }
-      for (const c of (inserted ?? []) as Contact[]) {
-        const key = normalizeKey(c.phone ?? '');
-        if (key) byKey.set(key, c);
-      }
+    }
+    if (missing.length > 0) {
+      const added = await lookup(keys.filter((k) => !byKey.has(k)));
+      for (const [k, c] of added) byKey.set(k, c);
     }
 
     // Preserve input order so analytics roughly matches the CSV order.
@@ -454,7 +466,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           (from, to) =>
             supabase
               .from('broadcast_recipients')
-              .select('*, contact:contacts(*)')
+              .select('*, contact:contacts_safe(*)')
               .eq('broadcast_id', broadcast.id)
               .order('id')
               .range(from, to),
@@ -483,6 +495,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           .filter((r) => r.contact?.phone)
           .map((r) => ({
             phone: r.contact!.phone as string,
+            // Telesure R7: the server sends to this contact's real number
+            // (the browser may only see a masked one).
+            contact_id: r.contact_id,
             // Read back off the row rather than re-resolved, so this
             // pass and any later resume send identical params.
             params: Array.isArray(r.template_params) ? r.template_params : [],
@@ -531,13 +546,17 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
           }
 
           const resultsByPhone = new Map<string, BroadcastApiResult>();
+          const resultsByContact = new Map<string, BroadcastApiResult>();
           for (const r of (data.results ?? []) as BroadcastApiResult[]) {
             resultsByPhone.set(r.phone, r);
+            if (r.contact_id) resultsByContact.set(r.contact_id, r);
           }
 
           for (const recipient of batch) {
             const phone = recipient.contact?.phone;
-            const result = phone ? resultsByPhone.get(phone) : undefined;
+            const result =
+              (recipient.contact_id ? resultsByContact.get(recipient.contact_id) : undefined) ??
+              (phone ? resultsByPhone.get(phone) : undefined);
 
             if (!result) {
               failedCount++;

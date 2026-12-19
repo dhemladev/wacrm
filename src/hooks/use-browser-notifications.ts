@@ -85,7 +85,7 @@ export function useBrowserNotifications(): void {
       // failure here just means the generic fallback title.
       const { data } = await supabase
         .from("conversations")
-        .select("contact:contacts(name, wa_username, phone)")
+        .select("contact:contacts_safe(name, wa_username, phone)")
         .eq("id", msg.conversation_id)
         .maybeSingle();
       if (cancelled) return;

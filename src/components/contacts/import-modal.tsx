@@ -240,7 +240,7 @@ export function ImportModal({
       // 2) Skip numbers already in this account. One read of the
       //    generated `phone_normalized` column (migration 022) → Set.
       const { data: existingRows } = await supabase
-        .from('contacts')
+        .from('contacts_safe')
         .select('phone_normalized')
         .eq('account_id', accountId);
       const existing = new Set(

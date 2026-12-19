@@ -18,6 +18,7 @@ import { AdsSettings } from '@/components/settings/ads-settings';
 import { IntegrationsSettings } from '@/components/settings/integrations-settings';
 import { CrmSettings } from '@/components/settings/crm-settings';
 import { CustomRolesCard } from '@/components/settings/custom-roles-card';
+import { PhonePrivacyCard } from '@/components/settings/phone-privacy-card';
 import { AuditLogPanel } from '@/components/settings/audit-log-panel';
 import { TeamsSettings } from '@/components/settings/teams-settings';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
@@ -97,6 +98,7 @@ function SettingsPageInner() {
     members: (
       <>
         <MembersTab />
+        <PhonePrivacyCard />
         <CustomRolesCard />
       </>
     ),
