@@ -24,6 +24,8 @@ export async function GET() {
       .from('ai_knowledge_documents')
       .select('id, title, updated_at')
       .eq('account_id', accountId)
+      // Telesure R6: website/PDF pages are listed under their source.
+      .is('source_id', null)
       .order('updated_at', { ascending: false })
     if (error) {
       console.error('[ai/knowledge GET] error:', error)

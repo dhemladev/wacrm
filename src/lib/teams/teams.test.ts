@@ -172,6 +172,21 @@ describe('routeConversation', () => {
     expect(db.tables.conversations[0].team_id).toBeNull();
   });
 
+  it('leaves chats the AI agent is answering in the queue until it hands off', async () => {
+    const db = world();
+    db.tables.ai_configs = [{ account_id: 'a1', is_active: true, auto_reply_enabled: true, auto_reply_max_per_conversation: 5 }];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await routeConversation(db as any, { accountId: 'a1', conversationId: 'c1' })).toEqual({ teamId: 'tw', agentId: null });
+    // AI hit its cap on this chat: assign now
+    db.tables.conversations[0].ai_reply_count = 5;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await routeConversation(db as any, { accountId: 'a1', conversationId: 'c1' })).toEqual({ teamId: 'tw', agentId: 'u2' });
+    // AI handed off another chat: assign
+    db.tables.conversations.push({ id: 'c3', account_id: 'a1', team_id: null, assigned_agent_id: null, status: 'open', ai_autoreply_disabled: true });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((await routeConversation(db as any, { accountId: 'a1', conversationId: 'c3' })).agentId).not.toBeNull();
+  });
+
   it('transfer moves an assigned chat to another team and reassigns', async () => {
     const db = world();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

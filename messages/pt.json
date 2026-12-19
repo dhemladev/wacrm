@@ -609,6 +609,9 @@
       "title": "Waiting longer than your reply target",
       "minutes": "{count} min",
       "hours": "{count} h"
+    },
+    "aiActions": {
+      "title": "AI did:"
     }
   },
   "PhoneCountrySelect": {
@@ -3112,6 +3115,83 @@
       "workspaceDefault": "Workspace team",
       "noTeam": "No team",
       "useWorkspaceDefault": "Use workspace team"
+    },
+    "aiSources": {
+      "title": "Website and PDFs",
+      "description": "Teach the AI from your website (up to 50 pages) or PDF files (up to 10 MB each). Pages are added to the knowledge base above.",
+      "urlPlaceholder": "https://yourbusiness.com",
+      "addWebsite": "Read website",
+      "crawling": "Reading pages… (up to a few minutes)",
+      "weekly": "Read it again every week",
+      "weeklyShort": "Weekly",
+      "addPdf": "Add PDF",
+      "pdfHint": "Text PDFs only (scanned pages need OCR).",
+      "empty": "No websites or PDFs yet.",
+      "crawled": "{count, plural, one {# page added} other {# pages added}}",
+      "pdfAdded": "PDF added.",
+      "failed": "Something went wrong.",
+      "recrawl": "Read again now",
+      "delete": "Remove",
+      "confirmDelete": "Remove this source and its pages from the knowledge base?",
+      "status": {
+        "pending": "Waiting",
+        "crawling": "Reading…",
+        "ready": "{count, plural, one {# page} other {# pages}}",
+        "failed": "Failed"
+      }
+    },
+    "aiActions": {
+      "title": "AI actions",
+      "description": "Let the AI agent do things in the chat, not just answer. Each action it takes is shown in the chat.",
+      "notInPlan": "AI actions are not included in your plan. Ask Telesure to upgrade to Growth or Enterprise.",
+      "setupFirst": "Save the AI setup above first.",
+      "saveFailed": "Could not save.",
+      "noTags": "Create tags first (Settings → Fields & tags).",
+      "noStages": "Create a pipeline first (Pipelines).",
+      "builtIn": {
+        "lookup_order": {
+          "label": "Look up orders",
+          "hint": "Answers \"where is my order?\" from your connected Shopify/WooCommerce orders."
+        },
+        "save_lead": {
+          "label": "Save lead details",
+          "hint": "Saves the name, email and company the customer shares (synced to your CRM if connected)."
+        },
+        "add_tag": {
+          "label": "Tag contacts",
+          "hint": "Adds one of the tags you choose when the chat matches it."
+        },
+        "move_deal_stage": {
+          "label": "Move deals",
+          "hint": "Moves the customer's deal to one of the stages you choose (creates the deal if needed)."
+        },
+        "hand_off": {
+          "label": "Hand off to a person",
+          "hint": "Passes the chat to a human (or the right team) when needed."
+        }
+      },
+      "customTitle": "Custom actions (webhooks)",
+      "customHelp": "The AI calls your URL with the details it collected (signed with the X-Wacrm-Signature header, 10-second limit). Reply with JSON that has a \"reply\" field, or with plain text; the AI uses it in its answer.",
+      "addCustom": "Add custom action",
+      "namePlaceholder": "Name, e.g. check_appointment",
+      "descriptionPlaceholder": "When should the AI use it? e.g. \"Check free appointment slots for a date\"",
+      "paramsTitle": "Details the AI should collect first",
+      "paramName": "name",
+      "paramDescription": "What it is, e.g. \"Date in YYYY-MM-DD\"",
+      "required": "Required",
+      "addParam": "Add detail",
+      "types": {
+        "string": "Text",
+        "number": "Number",
+        "boolean": "Yes/No"
+      },
+      "save": "Save action",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "confirmDelete": "Delete the action \"{name}\"?",
+      "secretOnce": "Signing secret (shown once — store it in your server to verify requests):",
+      "copied": "Copied",
+      "done": "Done"
     }
   },
   "SignupPage": {

@@ -3,6 +3,8 @@ import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
+import { generateWithTools } from './tools/loop'
+import { buildToolSpecs, loadActionSetup, makeExecutor } from './tools/actions'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
@@ -15,6 +17,10 @@ import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { dispatchConversationAssigned } from '@/lib/automations/engine'
 import { accountHasFeature } from '@/lib/platform/features'
+
+/** Telesure R6: added to the system prompt when actions are on. */
+const ACTIONS_PROMPT =
+  '\n\nYou can use the tools provided to look things up or act for the customer. Use a tool only when it clearly helps; never invent order details or results. After a tool runs, answer the customer in a short, friendly message.'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -140,11 +146,33 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
 
-    const { text, handoff, usage } = await generateReply({
-      config,
-      systemPrompt,
-      messages,
-    })
+    // Telesure R6: actions (order lookup, save lead, tags, stages,
+    // hand-off, custom webhooks) when the workspace has turned any on.
+    const { data: actionRow } = await db.from('ai_configs').select('actions').eq('account_id', accountId).maybeSingle()
+    const setup = await loadActionSetup(db, accountId, (actionRow as { actions?: unknown } | null)?.actions)
+    const generated = setup
+      ? await generateWithTools({
+          config,
+          systemPrompt: systemPrompt + ACTIONS_PROMPT,
+          messages,
+          tools: buildToolSpecs(setup.settings, setup.choices, setup.custom),
+          execute: makeExecutor({ db, accountId, conversationId, contactId }, setup.settings, setup.choices, setup.custom),
+        })
+      : { ...(await generateReply({ config, systemPrompt, messages })), runs: [], handoffTeamId: null, handoffReason: null }
+    const { text, handoff, usage } = generated
+    if (generated.runs.length > 0) {
+      const { error: runErr } = await db.from('ai_action_runs').insert(
+        generated.runs.map((r) => ({
+          account_id: accountId,
+          conversation_id: conversationId,
+          action: r.name,
+          input: r.arguments,
+          ok: r.outcome.ok,
+          summary: r.outcome.summary.slice(0, 300),
+        })),
+      )
+      if (runErr) console.warn('[ai auto-reply] action log failed:', runErr.message)
+    }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -168,17 +196,33 @@ export async function dispatchInboundToAiReply(
       // and (c) leave a short internal note so whoever picks it up has
       // context. Assigning fires the `on_conversation_assigned` trigger,
       // which notifies the agent.
-      const summary = buildHandoffSummary({
+      // A hand-off chosen through the hand_off action may carry a short
+      // goodbye ("Connecting you to our team"): send it first.
+      if (generated.runs.some((r) => r.outcome.handoff) && text) {
+        await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text, aiGenerated: true })
+      }
+      const baseSummary = buildHandoffSummary({
         messages,
         replyCount: conv.ai_reply_count ?? 0,
       })
+      const summary = generated.handoffReason ? `${baseSummary}\nAI: ${generated.handoffReason}` : baseSummary
       await db
         .from('conversations')
         .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
         .eq('id', conversationId)
       // Only set the assignee when a target is configured AND the thread
       // isn't already owned — never stomp an existing human assignment.
-      if (config.handoffAgentId) {
+      if (generated.handoffTeamId) {
+        // The AI picked a team: move the chat there, assigned by its rule.
+        const { transferToTeam } = await import('@/lib/teams/route')
+        await transferToTeam(db, { accountId, conversationId, teamId: generated.handoffTeamId }).catch((err) =>
+          console.error('[ai auto-reply] team hand-off failed:', err),
+        )
+      } else if (!config.handoffAgentId) {
+        // Telesure R6: no fixed hand-off agent — the chat's team assigns it.
+        const { assignTeamChat } = await import('@/lib/teams/route')
+        await assignTeamChat(db, accountId, conversationId)
+      } else {
         const { data: handedOff } = await db
           .from('conversations')
           .update({ assigned_agent_id: config.handoffAgentId })

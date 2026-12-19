@@ -22,7 +22,8 @@ export type PlanFeature =
   | 'ai'
   | 'api'
   | 'teams'
-  | 'reports';
+  | 'reports'
+  | 'ai_actions';
 
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { access: AccountAccess | null; at: number }>();

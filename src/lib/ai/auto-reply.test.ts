@@ -25,6 +25,11 @@ vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
+// Telesure R6: no AI actions configured in these tests.
+vi.mock('./tools/actions', async (orig) => ({
+  ...(await orig<typeof import('./tools/actions')>()),
+  loadActionSetup: vi.fn(async () => null),
+}))
 vi.mock('@/lib/flows/meta-send', () => ({
   engineSendText: h.engineSendText,
   loadAccountMetaCredentials: h.loadAccountMetaCredentials,

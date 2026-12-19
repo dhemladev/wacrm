@@ -88,6 +88,10 @@ const tablesWithoutDomainData = new Set([
   "team_members",
   // Telesure fork (migration 920): online time follows the workspace.
   "agent_online_seconds",
+  // Telesure fork (migration 921): AI sources/actions are workspace settings.
+  "ai_knowledge_sources",
+  "ai_actions",
+  "ai_action_runs",
 ]);
 
 function accountScopedTables(): Set<string> {

@@ -105,11 +105,11 @@ export async function routeConversation(
   try {
     const { data: conv } = await db
       .from('conversations')
-      .select('id, team_id, assigned_agent_id, status')
+      .select('id, team_id, assigned_agent_id, status, ai_autoreply_disabled, ai_reply_count')
       .eq('id', args.conversationId)
       .eq('account_id', args.accountId)
       .maybeSingle();
-    const c = conv as { team_id: string | null; assigned_agent_id: string | null; status: string } | null;
+    const c = conv as { team_id: string | null; assigned_agent_id: string | null; status: string; ai_autoreply_disabled?: boolean; ai_reply_count?: number } | null;
     if (!c || c.assigned_agent_id) return { teamId: c?.team_id ?? null, agentId: c?.assigned_agent_id ?? null };
 
     let numberTeamId: string | null = null;
@@ -134,12 +134,40 @@ export async function routeConversation(
     const team = await loadTeam(db, args.accountId, teamId);
     if (!team) return { teamId: null, agentId: null };
     if (!c.team_id) await db.from('conversations').update({ team_id: team.id }).eq('id', args.conversationId);
+    // The AI agent answers first: keep the chat in the team queue and let
+    // the AI hand-off assign it (an assigned chat never gets AI replies).
+    if (!c.ai_autoreply_disabled && (await aiAnswersFirst(db, args.accountId, c.ai_reply_count ?? 0))) return { teamId: team.id, agentId: null };
     const agentId = await assignFromTeam(db, team, args.conversationId);
     return { teamId: team.id, agentId };
   } catch (err) {
     console.error('[teams] routing failed:', err);
     return { teamId: null, agentId: null };
   }
+}
+
+/**
+ * True when the workspace's AI agent will answer this chat (same gates as
+ * dispatchInboundToAiReply): AI on with auto-reply, on the plan, no active
+ * message automations, and the chat under its AI reply cap.
+ */
+async function aiAnswersFirst(db: SupabaseClient, accountId: string, replyCount = 0): Promise<boolean> {
+  const { data } = await db
+    .from('ai_configs')
+    .select('is_active, auto_reply_enabled, auto_reply_max_per_conversation')
+    .eq('account_id', accountId)
+    .maybeSingle();
+  const row = data as { is_active?: boolean; auto_reply_enabled?: boolean; auto_reply_max_per_conversation?: number } | null;
+  if (!row?.is_active || !row.auto_reply_enabled) return false;
+  if (typeof row.auto_reply_max_per_conversation === 'number' && replyCount >= row.auto_reply_max_per_conversation) return false;
+  const { data: responders } = await db
+    .from('automations')
+    .select('id')
+    .eq('account_id', accountId)
+    .eq('is_active', true)
+    .in('trigger_type', ['new_message_received', 'keyword_match'])
+    .limit(1);
+  if (responders && responders.length > 0) return false;
+  return accountHasFeature(accountId, 'ai');
 }
 
 export class TransferError extends Error {
@@ -166,23 +194,44 @@ export async function transferToTeam(
   return { agentId: await assignFromTeam(db, team, args.conversationId) };
 }
 
+/** AI hand-off: assign a chat in a team by the team's rule. Never throws. */
+export async function assignTeamChat(db: SupabaseClient, accountId: string, conversationId: string): Promise<string | null> {
+  try {
+    const { data } = await db.from('conversations').select('team_id').eq('id', conversationId).eq('account_id', accountId).maybeSingle();
+    const teamId = (data as { team_id?: string | null } | null)?.team_id;
+    if (!teamId || !(await accountHasFeature(accountId, 'teams'))) return null;
+    const team = await loadTeam(db, accountId, teamId);
+    return team ? await assignFromTeam(db, team, conversationId) : null;
+  } catch (err) {
+    console.error('[teams] hand-off assignment failed:', err);
+    return null;
+  }
+}
+
 /** Cron: give queued team chats to agents who became free. */
 export async function runTeamQueueSweep(db: SupabaseClient, limit = 200): Promise<number> {
   const { data: queued } = await db
     .from('conversations')
-    .select('id, account_id, team_id')
+    .select('id, account_id, team_id, ai_autoreply_disabled, ai_reply_count')
     .is('assigned_agent_id', null)
     .not('team_id', 'is', null)
     .neq('status', 'closed')
     .order('last_message_at', { ascending: true, nullsFirst: false })
     .limit(limit);
-  const rows = (queued ?? []) as { id: string; account_id: string; team_id: string }[];
+  const rows = (queued ?? []) as { id: string; account_id: string; team_id: string; ai_autoreply_disabled?: boolean; ai_reply_count?: number }[];
   const teams = new Map<string, TeamRow | null>();
   const allowed = new Map<string, boolean>();
+  const aiFirst = new Map<string, boolean>();
   let assigned = 0;
   for (const r of rows) {
     if (!allowed.has(r.account_id)) allowed.set(r.account_id, await accountHasFeature(r.account_id, 'teams'));
     if (!allowed.get(r.account_id)) continue;
+    // Chats the AI agent is still answering wait for its hand-off.
+    if (!r.ai_autoreply_disabled) {
+      if (!aiFirst.has(r.account_id)) aiFirst.set(r.account_id, await aiAnswersFirst(db, r.account_id));
+      // Workspace-level gates first (cached), then this chat's own reply cap.
+      if (aiFirst.get(r.account_id) && (await aiAnswersFirst(db, r.account_id, r.ai_reply_count ?? 0))) continue;
+    }
     if (!teams.has(r.team_id)) teams.set(r.team_id, await loadTeam(db, r.account_id, r.team_id));
     const team = teams.get(r.team_id);
     if (!team || team.routing === 'manual') continue;

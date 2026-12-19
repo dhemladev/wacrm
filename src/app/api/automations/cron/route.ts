@@ -158,5 +158,15 @@ export async function GET(request: Request) {
     console.error('[cron] weekly reports failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports })
+  // Telesure R6: weekly website re-crawl (one source per tick) and action-log pruning.
+  let recrawled = 0
+  try {
+    const { runWeeklyRecrawl } = await import('@/lib/ai/knowledge-sources')
+    recrawled = await runWeeklyRecrawl(supabaseAdmin())
+    await supabaseAdmin().rpc('prune_ai_action_runs')
+  } catch (err) {
+    console.error('[cron] AI source jobs failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled })
 }
