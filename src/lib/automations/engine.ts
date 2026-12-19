@@ -1546,6 +1546,18 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
         .maybeSingle()
       return (data as { team_id?: string | null } | null)?.team_id === cfg.operand
     }
+    case 'source_link': {
+      if (!cfg.operand) return false
+      const conversationId = await resolveRunConversationId(db, args)
+      if (!conversationId) return false
+      const { data } = await db
+        .from('conversations')
+        .select('source_link_id')
+        .eq('id', conversationId)
+        .eq('account_id', args.automation.account_id)
+        .maybeSingle()
+      return (data as { source_link_id?: string | null } | null)?.source_link_id === cfg.operand
+    }
     case 'business_hours': {
       // Telesure R5: no hours set up counts as always open.
       const { loadSupportSettings } = await import('@/lib/support/settings')

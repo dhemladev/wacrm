@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { ContactReferralSourceLine } from "@/components/contacts/contact-referral-source";
+import { SourceLinkLine } from "@/components/growth/source-link-line";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
   Phone,
@@ -228,6 +229,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 referralSource={contact.referral_source}
                 receivedAt={contact.referral_received_at}
               />
+              <SourceLinkLine contactId={contact.id} />
             </div>
           </div>
 

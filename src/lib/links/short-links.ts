@@ -146,9 +146,11 @@ export function shortLinkAction(
     const code = pathname.replace(/^\/+/, '').replace(/\/+$/, '');
     if (LINK_CODE_RE.test(code)) return { kind: 'rewrite', path: `/r/${code}` };
     if (pathname.startsWith('/r/')) return { kind: 'pass' };
+    // Telesure R7: WhatsApp links (/w/<code>).
+    if (/^\/w\/[a-z0-9]{6}\/?$/.test(pathname)) return { kind: 'pass' };
     return { kind: 'not_found' };
   }
-  if (pathname.startsWith('/r/')) return { kind: 'pass' };
+  if (pathname.startsWith('/r/') || pathname.startsWith('/w/')) return { kind: 'pass' };
   return null;
 }
 

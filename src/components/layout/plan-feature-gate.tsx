@@ -14,6 +14,7 @@ export const ROUTE_FEATURES: { prefix: string; feature: string; label: string }[
   { prefix: '/agents', feature: 'ai', label: 'The AI agent' },
   { prefix: '/reports', feature: 'reports', label: 'Reports' },
   { prefix: '/sequences', feature: 'sequences', label: 'Drip sequences' },
+  { prefix: '/growth', feature: 'growth_tools', label: 'WhatsApp links & QR codes' },
 ];
 
 export function featureForPath(pathname: string) {

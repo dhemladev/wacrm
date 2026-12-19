@@ -47,6 +47,7 @@ import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 import { ContactSequencesLine } from '@/components/sequences/contact-sequences';
+import { SourceLinkLine } from '@/components/growth/source-link-line';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -431,6 +432,7 @@ export function ContactDetailView({
                     referralSource={contact.referral_source}
                     receivedAt={contact.referral_received_at}
                   />
+                  <SourceLinkLine contactId={contact.id} />
                   <ContactSequencesLine contactId={contact.id} />
                 </div>
               </div>

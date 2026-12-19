@@ -24,6 +24,7 @@ import {
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { routeConversation } from '@/lib/teams/route'
+import { attributeSource } from '@/lib/growth/links'
 import { classifyOptKeyword } from '@/lib/contacts/opt-out'
 import {
   isChargeableStatus,
@@ -1106,6 +1107,9 @@ async function processMessage(
   // Telesure R6: put an unassigned chat in its team and pick an agent
   // before automations run (they can still reassign). Never throws.
   await routeConversation(supabaseAdmin(), { accountId, conversationId: conversation.id, configId })
+  // Telesure R7: "(ref <code>)" from a WhatsApp link or website widget
+  // records where the chat came from (and adds the link's tag). Never throws.
+  await attributeSource(supabaseAdmin(), { accountId, contactId: contactRecord.id, conversationId: conversation.id, text: inboundText })
 
   for (const triggerType of automationTriggers) {
     await runAutomationsForTrigger({

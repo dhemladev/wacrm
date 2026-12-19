@@ -45,7 +45,8 @@
     "menuSignOut": "로그아웃",
     "forms": "양식",
     "reports": "Reports",
-    "sequences": "Sequences"
+    "sequences": "Sequences",
+    "growth": "Links & widget"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -64,7 +65,8 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "reports": "Reports",
-    "sequences": "Sequences"
+    "sequences": "Sequences",
+    "growth": "Links & widget"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -1539,7 +1541,8 @@
           "message_content": "메시지 내용",
           "time_of_day": "시간대",
           "business_hours": "Inside business hours",
-          "team": "Chat is in team"
+          "team": "Chat is in team",
+          "source_link": "Chat started from link or widget"
         },
         "operandLabel": "피연산자",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1563,7 +1566,10 @@
         "businessClosed": "Business is closed",
         "teamLabel": "Team",
         "selectTeam": "Choose a team",
-        "noTeams": "No teams yet (Settings → Teams)"
+        "noTeams": "No teams yet (Settings → Teams)",
+        "sourceLinkLabel": "Link or widget",
+        "noLinks": "No WhatsApp links yet",
+        "selectLink": "Choose a link or widget"
       },
       "preview": {
         "noText": "아직 텍스트 없음",
@@ -4338,5 +4344,68 @@
     "bulkChoose": "Choose a sequence",
     "contactSequences": "Sequences",
     "atMessage": "at message {n}"
+  },
+  "Growth": {
+    "title": "Links & widget",
+    "subtitle": "WhatsApp links, QR codes and a chat button for your website. Every chat they start is counted.",
+    "newLink": "New WhatsApp link",
+    "newWidget": "New website widget",
+    "widgetNotInPlan": "The website widget is included in Growth and Enterprise.",
+    "loadFailed": "Could not load links.",
+    "saveFailed": "Could not save.",
+    "saved": "Saved.",
+    "copied": "Copied.",
+    "confirmDelete": "Delete {name}? Its link and QR code stop working.",
+    "linkHelp": "Share the link or print its QR code. It opens WhatsApp with your message ready to send.",
+    "widgetHelp": "A WhatsApp chat button for your website. Save, then paste the install code before the closing body tag.",
+    "linkSideHelp": "After saving, use the QR button in the list to download a PNG for print or an SVG for designers.",
+    "name": "Name",
+    "linkNamePh": "Shop counter poster",
+    "widgetNamePh": "Main website",
+    "number": "WhatsApp number",
+    "mainNumber": "Main number",
+    "prefill": "Message the customer sends",
+    "prefillHelp": "A short reference like (ref ab12cd) is added so we know the chat came from here. Ask customers not to delete it.",
+    "utm": {
+      "utm_source": "Source (optional)",
+      "utm_medium": "Medium (optional)",
+      "utm_campaign": "Campaign (optional)"
+    },
+    "tag": "Tag new chats with",
+    "noTag": "No tag",
+    "enabled": "Active",
+    "look": "Button",
+    "buttonText": "Button text",
+    "color": "Colour",
+    "position": "Position",
+    "right": "Bottom right",
+    "left": "Bottom left",
+    "greeting": "Greeting bubble (leave empty for none)",
+    "agentName": "Name in the bubble (optional)",
+    "avatar": "Photo address (optional)",
+    "delay": "Show after (seconds)",
+    "phones": "Phones",
+    "computers": "Computers",
+    "showOn": "Only on pages containing (optional)",
+    "hideOn": "Hide on pages containing (optional)",
+    "create": "Create",
+    "save": "Save changes",
+    "close": "Close",
+    "preview": "Preview",
+    "install": "Install code",
+    "installAfterSave": "Save to get the install code.",
+    "copyCode": "Copy code",
+    "sources": "Where chats come from",
+    "sourcesHelp": "Clicks, chats started and new contacts for each link and widget.",
+    "lastDays": "Last {n} days",
+    "empty": "No links or widgets yet.",
+    "off": "Off",
+    "stats": "{clicks} clicks · {chats} chats · {contacts} new contacts",
+    "copy": "Copy",
+    "qr": "QR code",
+    "edit": "Edit",
+    "delete": "Delete",
+    "firstSource": "First came from",
+    "chatSource": "Started from"
   }
 }

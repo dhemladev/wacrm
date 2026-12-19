@@ -593,6 +593,42 @@ function TeamSelect({
   )
 }
 
+/** Telesure R7: pick a WhatsApp link or website widget. */
+function SourceLinkSelect({
+  value,
+  onChange,
+  t,
+}: {
+  value: string
+  onChange: (v: string) => void
+  t: ReturnType<typeof useTranslations>
+}) {
+  const [links, setLinks] = useState<{ id: string; name: string; kind: string }[]>([])
+  useEffect(() => {
+    let alive = true
+    void createClient()
+      .from("wa_links")
+      .select("id, name, kind")
+      .order("name")
+      .then(({ data }) => {
+        if (alive) setLinks((data ?? []) as { id: string; name: string; kind: string }[])
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+      <option value="">{links.length === 0 ? t("config.noLinks") : t("config.selectLink")}</option>
+      {links.map((l) => (
+        <option key={l.id} value={l.id}>
+          {l.name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /** Pipeline + stage picker for Create Deal. The automation stores ids because
  *  the engine writes directly to deals, but authors should choose by name. */
 function DealPipelineFields({
@@ -1655,8 +1691,14 @@ function ConditionEditor({
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
           <option value="business_hours">{t("config.subjects.business_hours")}</option>
           <option value="team">{t("config.subjects.team")}</option>
+          <option value="source_link">{t("config.subjects.source_link")}</option>
         </select>
       </FieldBlock>
+      {subject === "source_link" && (
+        <FieldBlock label={t("config.sourceLinkLabel")}>
+          <SourceLinkSelect value={(cfg.operand as string) ?? ""} onChange={(v) => set({ operand: v })} t={t} />
+        </FieldBlock>
+      )}
       {subject === "team" && (
         <FieldBlock label={t("config.teamLabel")}>
           <TeamSelect value={(cfg.operand as string) ?? ""} onChange={(v) => set({ operand: v })} t={t} />
@@ -1674,7 +1716,7 @@ function ConditionEditor({
           </select>
         </FieldBlock>
       )}
-      {subject !== "message_content" && subject !== "business_hours" && subject !== "team" && (
+      {subject !== "message_content" && subject !== "business_hours" && subject !== "team" && subject !== "source_link" && (
         <FieldBlock label={t("config.operandLabel")}>
           <Input
             placeholder={
@@ -2027,7 +2069,7 @@ function previewFor(
     }
     case "condition": {
       const subject = String(step.step_config.subject ?? "?")
-      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "business_hours", "team"].includes(subject)
+      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "business_hours", "team", "source_link"].includes(subject)
         ? t(`config.subjects.${subject}`)
         : subject
       return t("preview.when", { subject: label })

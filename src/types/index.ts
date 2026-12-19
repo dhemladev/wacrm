@@ -703,7 +703,9 @@ export type ConditionSubject =
   // Telesure R5: operand 'open' or 'closed' (Settings → Inbox hours).
   | 'business_hours'
   // Telesure R6: operand is a team id (the chat's team).
-  | 'team';
+  | 'team'
+  // Telesure R7: operand is a wa_links id (the link or widget that started the chat).
+  | 'source_link';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

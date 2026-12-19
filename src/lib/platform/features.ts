@@ -25,7 +25,9 @@ export type PlanFeature =
   | 'reports'
   | 'ai_actions'
   | 'embedded_signup'
-  | 'sequences';
+  | 'sequences'
+  | 'growth_tools'
+  | 'website_widget';
 
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { access: AccountAccess | null; at: number }>();
