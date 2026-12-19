@@ -169,6 +169,15 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
     case 'close_conversation':
       // No config required.
       break
+    // Telesure R7
+    case 'add_to_sequence':
+      if (!nonEmpty(c.sequence_id)) {
+        issues.push({ path: `${path}.sequence_id`, message: t('sequenceRequired') })
+      }
+      break
+    case 'remove_from_sequence':
+      // Empty = every sequence.
+      break
     default:
       issues.push({ path, message: t('unknownStepType', { type: step.step_type }) })
   }

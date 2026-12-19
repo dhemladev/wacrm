@@ -131,6 +131,7 @@ describe('parsePlanInput', () => {
       reports: false,
       ai_actions: false,
       embedded_signup: false,
+      sequences: false,
     });
     expect(r.value.limits).toEqual({ max_agents: 10 });
     expect(r.value.rate_card.IN).toEqual({ marketing: 0.95, utility: 0.13, authentication: 0, service: 0 });

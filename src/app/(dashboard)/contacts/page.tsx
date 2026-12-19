@@ -55,6 +55,7 @@ import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
+import { AddToSequence } from '@/components/sequences/add-to-sequence';
 import { useAccountAccess } from '@/components/layout/platform-access-gate';
 import { hasFeature } from '@/lib/platform/access';
 import { resolveAudienceContacts } from '@/lib/broadcast-audience';
@@ -94,6 +95,8 @@ export default function ContactsPage() {
   // Saved segment filter (Telesure R2). Exclusive with the tag filter.
   const platformAccess = useAccountAccess();
   const segmentsAllowed = !platformAccess || hasFeature(platformAccess, 'retargeting');
+  // Telesure R7: drip sequences (Growth and up).
+  const sequencesAllowed = !!platformAccess && hasFeature(platformAccess, 'sequences');
   const [segments, setSegments] = useState<ContactSegment[]>([]);
   const [segmentId, setSegmentId] = useState('');
   const segmentCache = useRef<{ id: string; contacts: Contact[] } | null>(null);
@@ -627,6 +630,7 @@ export default function ContactsPage() {
             >
               {t('clearSelection')}
             </Button>
+            {sequencesAllowed && canEdit && <AddToSequence contactIds={[...selected]} onDone={() => setSelected(new Set())} />}
             <GatedButton
               variant="destructive"
               size="sm"

@@ -569,7 +569,10 @@ export type AutomationStepType =
   | 'wait'
   | 'condition'
   | 'send_webhook'
-  | 'close_conversation';
+  | 'close_conversation'
+  // Telesure R7: drip sequences.
+  | 'add_to_sequence'
+  | 'remove_from_sequence';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 
@@ -717,7 +720,13 @@ export interface SendWebhookStepConfig {
   body_template?: string;
 }
 
+/** Telesure R7: add_to_sequence needs a sequence; remove_from_sequence without one stops all. */
+export interface SequenceStepConfig {
+  sequence_id?: string;
+}
+
 export type AutomationStepConfig =
+  | SequenceStepConfig
   | SendMessageStepConfig
   | SendButtonsStepConfig
   | SendListStepConfig

@@ -24,6 +24,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'reports', label: 'Reports & weekly summary' },
   { key: 'ai_actions', label: 'AI actions (orders, leads, webhooks)' },
   { key: 'embedded_signup', label: 'Connect WhatsApp with Facebook (self-serve)' },
+  { key: 'sequences', label: 'Drip sequences' },
 ];
 const CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
 const REGIONS: { key: 'IN' | 'default'; label: string }[] = [

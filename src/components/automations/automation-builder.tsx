@@ -34,6 +34,8 @@ import {
   MousePointerClick,
   List,
   ClipboardList,
+  ListOrdered,
+  ListX,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -140,6 +142,8 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   condition: { label: "condition", icon: GitBranch, border: "border-l-amber-500" },
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
+  add_to_sequence: { label: "add_to_sequence", icon: ListOrdered, border: "border-l-primary" },
+  remove_from_sequence: { label: "remove_from_sequence", icon: ListX, border: "border-l-primary" },
 }
 
 const ADDABLE_STEPS: AutomationStepType[] = [
@@ -157,6 +161,8 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "condition",
   "send_webhook",
   "close_conversation",
+  "add_to_sequence",
+  "remove_from_sequence",
 ]
 
 const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
@@ -235,6 +241,9 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return { url: "", headers: {}, body_template: "" }
     case "close_conversation":
       return {}
+    case "add_to_sequence":
+    case "remove_from_sequence":
+      return { sequence_id: "" }
     default:
       return {}
   }
@@ -259,6 +268,8 @@ interface AutomationResources {
   stages: PipelineStageOption[]
   forms: FormOption[]
   inboundHooks: { id: string; name: string }[]
+  /** Telesure R7 */
+  sequences: { id: string; name: string; status: string }[]
 }
 
 /** Telesure R4: a WhatsApp Form, for the send_form step and form_submitted. */
@@ -290,6 +301,7 @@ const ResourcesContext = createContext<AutomationResources>({
   stages: [],
   forms: [],
   inboundHooks: [],
+  sequences: [],
 })
 
 function useResources(): AutomationResources {
@@ -342,6 +354,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
   const [stages, setStages] = useState<PipelineStageOption[]>([])
   const [forms, setForms] = useState<FormOption[]>([])
   const [inboundHooks, setInboundHooks] = useState<{ id: string; name: string }[]>([])
+  const [sequences, setSequences] = useState<{ id: string; name: string; status: string }[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -352,7 +365,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
     // actually be sent (anything else 400s at send time), matching the
     // broadcast picker.
     void (async () => {
-      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes, formsRes] =
+      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes, formsRes, sequencesRes] =
         await Promise.all([
           supabase.from("tags").select("*").order("name"),
           supabase
@@ -367,6 +380,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
             .select("id, name, pipeline_id, position")
             .order("position"),
           supabase.from("whatsapp_forms").select("id, name, status, fields").order("name"),
+          supabase.from("sequences").select("id, name, status").order("name"),
         ])
       if (cancelled) return
       setTags((tagsRes.data as TagRecord[] | null) ?? [])
@@ -375,6 +389,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
       setPipelines((pipelinesRes.data as PipelineOption[] | null) ?? [])
       setStages((stagesRes.data as PipelineStageOption[] | null) ?? [])
       setForms((formsRes.data as FormOption[] | null) ?? [])
+      setSequences((sequencesRes.data as { id: string; name: string; status: string }[] | null) ?? [])
     })()
 
     // Telesure R4: incoming lead webhooks (server-only table, via the API).
@@ -410,7 +425,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
 
   return (
     <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages, forms, inboundHooks }}
+      value={{ tags, members, templates, customFields, pipelines, stages, forms, inboundHooks, sequences }}
     >
       {children}
     </ResourcesContext.Provider>
@@ -731,6 +746,32 @@ function FormSelect({
         <option key={f.id} value={f.id}>
           {f.name}
           {f.status !== "published" ? ` (${t("forms.notPublished")})` : ""}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/** Telesure R7: a drip sequence, for the add/remove sequence steps. */
+function SequenceSelect({
+  value,
+  onChange,
+  allowAll,
+  t,
+}: {
+  value: string
+  onChange: (v: string) => void
+  allowAll?: boolean
+  t: ReturnType<typeof useTranslations>
+}) {
+  const { sequences } = useResources()
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+      <option value="">{allowAll ? t("sequences.all") : t("sequences.select")}</option>
+      {sequences.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name}
+          {s.status !== "active" ? ` (${t("sequences.notActive")})` : ""}
         </option>
       ))}
     </select>
@@ -1918,6 +1959,18 @@ function StepEditor({
           {t("config.closeConversationHint", { defaultValue: "Sets the conversation status to \"closed\". No configuration needed." })}
         </p>
       )
+    case "add_to_sequence":
+    case "remove_from_sequence":
+      return (
+        <FieldBlock label={t("sequences.label")}>
+          <SequenceSelect
+            value={(cfg.sequence_id as string) ?? ""}
+            onChange={(v) => set({ sequence_id: v })}
+            allowAll={step.step_type === "remove_from_sequence"}
+            t={t}
+          />
+        </FieldBlock>
+      )
     default:
       return null
   }
@@ -1957,6 +2010,10 @@ function previewFor(
       return (step.step_config.template_name as string) || t("preview.pickTemplate")
     case "send_form":
       return t("preview.sendForm")
+    case "add_to_sequence":
+      return t("preview.addToSequence")
+    case "remove_from_sequence":
+      return t("preview.removeFromSequence")
     case "wait": {
       const unit = (step.step_config.unit as string | undefined) ?? ""
       const unitLabel =

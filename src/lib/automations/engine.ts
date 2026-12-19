@@ -1316,6 +1316,37 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       return `webhook ${res.status}`
     }
 
+    // Telesure R7: drip sequences.
+    case 'add_to_sequence': {
+      const cfg = step.step_config as { sequence_id?: string }
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'add_to_sequence' }))
+      if (!cfg.sequence_id) throw new Error('add_to_sequence: no sequence chosen')
+      const { enrolContacts } = await import('@/lib/sequences/run')
+      const r = await enrolContacts(db, {
+        accountId: args.automation.account_id,
+        sequenceId: cfg.sequence_id,
+        contactIds: [args.contactId],
+        source: 'automation',
+      })
+      if (r.enrolled) return 'added to sequence'
+      if (r.optedOut) return 'skipped: contact opted out (replied STOP)'
+      if (r.alreadyIn) return 'skipped: already in the sequence'
+      return 'skipped: contact not found'
+    }
+
+    case 'remove_from_sequence': {
+      const cfg = step.step_config as { sequence_id?: string }
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'remove_from_sequence' }))
+      const { stopEnrollments } = await import('@/lib/sequences/run')
+      const n = await stopEnrollments(db, {
+        accountId: args.automation.account_id,
+        reason: 'automation',
+        contactId: args.contactId,
+        sequenceId: cfg.sequence_id || undefined,
+      })
+      return `removed from ${n} sequence${n === 1 ? '' : 's'}`
+    }
+
     case 'close_conversation': {
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'close_conversation' }))
       await db

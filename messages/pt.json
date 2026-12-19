@@ -44,7 +44,8 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "forms": "Formulários",
-    "reports": "Reports"
+    "reports": "Reports",
+    "sequences": "Sequences"
   },
   "Header": {
     "dashboard": "Painel",
@@ -62,7 +63,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "reports": "Reports"
+    "reports": "Reports",
+    "sequences": "Sequences"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -1346,7 +1348,9 @@
         "condition": "Condição (Se/Senão)",
         "send_webhook": "Enviar webhook",
         "close_conversation": "Fechar conversa",
-        "send_form": "Enviar formulário"
+        "send_form": "Enviar formulário",
+        "add_to_sequence": "Add to sequence",
+        "remove_from_sequence": "Remove from sequence"
       },
       "triggers": {
         "new_message_received": {
@@ -1574,7 +1578,9 @@
         },
         "when": "quando {subject}",
         "noUrl": "sem URL",
-        "sendForm": "Send a WhatsApp Form"
+        "sendForm": "Send a WhatsApp Form",
+        "addToSequence": "Add to a drip sequence",
+        "removeFromSequence": "Remove from drip sequences"
       },
       "forms": {
         "formName": "Form name",
@@ -1600,6 +1606,12 @@
           "email": "Email",
           "webhook_name": "Webhook name"
         }
+      },
+      "sequences": {
+        "label": "Sequence",
+        "select": "Choose a sequence",
+        "all": "Every sequence",
+        "notActive": "not on"
       }
     }
   },
@@ -3713,7 +3725,8 @@
       "replyIdRequired": "é necessário pelo menos um ID de resposta",
       "replyIdsEmpty": "os IDs de resposta não podem ser vazios",
       "formRequired": "pick a form",
-      "teamRequired": "team is required when mode is \"team\""
+      "teamRequired": "team is required when mode is \"team\"",
+      "sequenceRequired": "pick a sequence"
     },
     "templates": {
       "nameRequired": "O nome do modelo é obrigatório.",
@@ -4225,5 +4238,105 @@
       "wait": "Median wait for an agent",
       "waitP90": "9 in 10 within"
     }
+  },
+  "Sequences": {
+    "title": "Sequences",
+    "subtitle": "Timed follow-up messages that stop when the customer replies.",
+    "new": "New sequence",
+    "newHelp": "Set it up, save, then turn it on and add people.",
+    "loadFailed": "Could not load sequences.",
+    "saveFailed": "Could not save.",
+    "saved": "Saved.",
+    "emptyTitle": "No sequences yet",
+    "emptyBody": "A sequence sends a series of messages over days, for example a welcome series, a follow-up after an enquiry or a reminder before an appointment. It stops when the customer replies.",
+    "summary": "{steps, plural, one {# message} other {# messages}} · {active} in progress · {completed} finished · {stopped} stopped",
+    "autoEnrol": "adds new segment matches",
+    "status": {
+      "draft": "Draft",
+      "active": "On",
+      "paused": "Paused"
+    },
+    "statusHelp": {
+      "draft": "Draft: nothing is sent. Turn it on to start adding people.",
+      "active": "On: messages go out as scheduled.",
+      "paused": "Paused: nothing is sent; people keep their place and carry on when you turn it back on."
+    },
+    "turnOn": "Turn on",
+    "turnedOn": "Sequence is on.",
+    "pause": "Pause",
+    "paused": "Sequence paused.",
+    "delete": "Delete sequence",
+    "confirmDelete": "Delete the sequence {name}? People in it stop getting messages and its history is removed.",
+    "name": "Name",
+    "description": "Description (optional)",
+    "number": "Send from",
+    "mainNumber": "Main number",
+    "stopOnReply": "Stop when the customer replies",
+    "allowReenrol": "Allow people to go through it again",
+    "stopTag": "Stop when this tag is added",
+    "noStopTag": "No stop tag",
+    "quietHours": "Quiet hours (no sending, workspace time)",
+    "safetyNote": "People who reply STOP are always removed and never added.",
+    "messages": "Messages",
+    "messagesHelp": "The first message must be a template. Later messages can be free text, which only sends if the customer wrote in the last 24 hours.",
+    "waitFirst": "Send",
+    "waitAfter": "Wait",
+    "atTime": "at",
+    "units": {
+      "minutes": "minutes",
+      "hours": "hours",
+      "days": "days"
+    },
+    "conditions": {
+      "always": "always send",
+      "no_reply": "only if no reply yet",
+      "not_clicked": "only if no link clicked yet"
+    },
+    "kind": {
+      "template": "Template",
+      "text": "Free text (24-hour window)"
+    },
+    "chooseTemplate": "Choose an approved template",
+    "variable": "Value for {n}",
+    "variableHelp": "Type text, or use {{name}}, {{first_name}} or {{phone}} to fill in from the contact.",
+    "textHelp": "Skipped if the customer has not written in the last 24 hours.",
+    "stepStats": "Sent {sent} · delivered {delivered} · read {read} · replied {replied} · clicked {clicked} · skipped {skipped} · failed {failed}",
+    "addStep": "Add message",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeStep": "Remove message",
+    "create": "Create sequence",
+    "save": "Save changes",
+    "people": "People",
+    "totals": "{enrolled} added in total · {active} in progress · {completed} finished · {stopped} stopped",
+    "addPeople": "Add people",
+    "chooseSegment": "Choose a saved segment",
+    "enrolNow": "Add them now",
+    "enrolResult": "{enrolled} added · {already} already in · {opted} opted out",
+    "autoEnrolLabel": "Also add new contacts who match {segment} every hour (save to apply)",
+    "otherWays": "You can also add people from Contacts (select, then Add to sequence), with the automation step Add to sequence, or through the API.",
+    "turnOnFirst": "Turn the sequence on before adding people.",
+    "tabs": {
+      "active": "In progress",
+      "completed": "Finished",
+      "stopped": "Stopped"
+    },
+    "noPeople": "Nobody here.",
+    "nextMessage": "Message {n} at {when}",
+    "finished": "Got every message",
+    "stop": "Stop",
+    "reasons": {
+      "replied": "Replied",
+      "opted_out": "Opted out",
+      "tag": "Stop tag added",
+      "manual": "Stopped by hand",
+      "automation": "Removed by an automation",
+      "failed": "Sending failed 3 times",
+      "paused_contact": "Stopped"
+    },
+    "bulkAdd": "Add to sequence",
+    "bulkChoose": "Choose a sequence",
+    "contactSequences": "Sequences",
+    "atMessage": "at message {n}"
   }
 }

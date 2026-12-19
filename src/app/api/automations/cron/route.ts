@@ -168,6 +168,17 @@ export async function GET(request: Request) {
     console.error('[cron] AI source jobs failed', err)
   }
 
+  // Telesure R7: drip sequences (auto-enrol hourly per sequence, then due sends).
+  let sequenceSends = 0
+  let sequenceEnrolled = 0
+  try {
+    const { runSequenceAutoEnrol, runSequences } = await import('@/lib/sequences/run')
+    sequenceEnrolled = await runSequenceAutoEnrol(supabaseAdmin())
+    sequenceSends = await runSequences(supabaseAdmin())
+  } catch (err) {
+    console.error('[cron] sequences failed', err)
+  }
+
   // Telesure R7: free-trial reminders (3 days, 1 day, last day).
   let trialReminders = 0
   try {
@@ -186,5 +197,5 @@ export async function GET(request: Request) {
     console.error('[cron] platform daily failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled, trialReminders, platformDaily })
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled, trialReminders, platformDaily, sequenceSends, sequenceEnrolled })
 }

@@ -94,6 +94,11 @@ const tablesWithoutDomainData = new Set([
   "ai_action_runs",
   // Telesure fork (migration 922): connect attempts are a support log.
   "embedded_signup_attempts",
+  // Telesure fork (migration 925): drip sequences are workspace settings and history.
+  "sequences",
+  "sequence_steps",
+  "sequence_enrollments",
+  "sequence_sends",
 ]);
 
 function accountScopedTables(): Set<string> {

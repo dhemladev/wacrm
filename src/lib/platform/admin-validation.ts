@@ -32,6 +32,7 @@ export const FEATURE_KEYS = [
   'reports',
   'ai_actions',
   'embedded_signup',
+  'sequences',
 ] as const;
 export const LIMIT_KEYS = ['max_agents', 'max_contacts', 'max_numbers'] as const;
 export const RATE_CATEGORIES = ['marketing', 'utility', 'authentication', 'service'] as const;
