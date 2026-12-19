@@ -2357,6 +2357,18 @@
         "failed": "Something went wrong. Nothing was switched.",
         "history": "Past moves",
         "historyTemplates": "{count} templates"
+      },
+      "selfServe": {
+        "title": "Connect with Facebook",
+        "description": "The quickest way: sign in with Facebook, pick or create your WhatsApp Business Account and number, and you are done. No IDs or tokens to copy.",
+        "button": "Connect with Facebook",
+        "connecting": "Finish the steps in the Facebook window…",
+        "hint": "Prefer to enter IDs yourself? Use the form below.",
+        "notFinished": "The Facebook steps were not finished. Try again.",
+        "failed": "Could not connect. Try again or use the form below.",
+        "sdkBlocked": "Facebook could not load. Turn off any blocker for this page and try again.",
+        "connected": "Connected {phone}.",
+        "connectedNotRegistered": "Connected, but the number did not register with WhatsApp. Check the number status below."
       }
     },
     "sections": {

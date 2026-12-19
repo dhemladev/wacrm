@@ -27,6 +27,7 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { MarketingMessagesCard } from './marketing-messages-card';
 import { NumbersCard } from './numbers-card';
 import { WabaMoveCard } from './waba-move-card';
+import { EmbeddedSignupCard } from './embedded-signup-card';
 import {
   Accordion,
   AccordionItem,
@@ -85,7 +86,7 @@ export function WhatsAppConfig() {
   const [testing, setTesting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [showToken, setShowToken] = useState(false);
-  const [config, setConfig] = useState<WhatsAppConfigType | null>(null);
+  const [config, setConfig] = useState<Omit<WhatsAppConfigType, 'access_token'> | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -155,7 +156,8 @@ export function WhatsAppConfig() {
       // remains accurate.
       const { data, error } = await supabase
         .from('whatsapp_config')
-        .select('*')
+        // Telesure R6: never load the encrypted token or PIN into the browser.
+        .select('id, account_id, user_id, phone_number_id, waba_id, verify_token, status, connected_at, registered_at, subscribed_apps_at, last_registration_error, mirror_inbound_media, mm_api_status, mm_api_checked_at, label, display_phone, is_default, created_at, updated_at')
         .eq('account_id', acctId)
         .eq('is_default', true)
         .maybeSingle();
@@ -553,6 +555,10 @@ export function WhatsAppConfig() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
+        {/* Telesure R6: self-serve connect (hidden until switched on) */}
+        {canEditSettings && config?.status !== 'connected' && (
+          <EmbeddedSignupCard onConnected={() => accountId && void fetchConfig(accountId)} />
+        )}
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">

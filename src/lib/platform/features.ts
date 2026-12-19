@@ -23,7 +23,8 @@ export type PlanFeature =
   | 'api'
   | 'teams'
   | 'reports'
-  | 'ai_actions';
+  | 'ai_actions'
+  | 'embedded_signup';
 
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { access: AccountAccess | null; at: number }>();
