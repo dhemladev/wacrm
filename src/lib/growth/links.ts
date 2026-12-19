@@ -169,7 +169,9 @@ export function linkAddress(code: string, origin: string): string {
  */
 export async function attributeSource(
   db: SupabaseClient,
-  args: { accountId: string; contactId: string; conversationId: string; text: string | null | undefined },
+  // newContact: the contact was created by this message. Only then is the
+  // link its "first source" (an existing customer scanning a QR is not new).
+  args: { accountId: string; contactId: string; conversationId: string; text: string | null | undefined; newContact?: boolean },
 ): Promise<string | null> {
   const code = extractRefCode(args.text);
   if (!code) return null;
@@ -179,7 +181,9 @@ export async function attributeSource(
     const l = link as { id: string; tag_id: string | null };
     await Promise.all([
       db.from('conversations').update({ source_link_id: l.id }).eq('id', args.conversationId).eq('account_id', args.accountId).is('source_link_id', null),
-      db.from('contacts').update({ first_source_link_id: l.id }).eq('id', args.contactId).eq('account_id', args.accountId).is('first_source_link_id', null),
+      args.newContact
+        ? db.from('contacts').update({ first_source_link_id: l.id }).eq('id', args.contactId).eq('account_id', args.accountId).is('first_source_link_id', null)
+        : Promise.resolve(null),
       l.tag_id ? db.from('contact_tags').upsert({ contact_id: args.contactId, tag_id: l.tag_id }, { onConflict: 'contact_id,tag_id', ignoreDuplicates: true }) : Promise.resolve(null),
     ]);
     return l.id;

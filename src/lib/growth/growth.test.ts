@@ -129,15 +129,23 @@ describe('link helpers', () => {
 
 describe('attribution', () => {
   it('records the first source, adds the tag, and ignores other workspaces', async () => {
-    expect(await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'Hi, I saw your poster (ref ab23cd)' })).toBe('L1');
+    expect(await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'Hi, I saw your poster (ref ab23cd)', newContact: true })).toBe('L1');
     expect(state.tables.conversations[0].source_link_id).toBe('L1');
     expect(state.tables.contacts[0].first_source_link_id).toBe('L1');
     expect(state.tables.contact_tags).toEqual([{ contact_id: 'c1', tag_id: 'T1' }]);
     // A later link doesn't overwrite the first source.
-    await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'again (ref wd45ef)' });
+    await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'again (ref wd45ef)', newContact: true });
     expect(state.tables.contacts[0].first_source_link_id).toBe('L1');
     expect(await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: '(ref zz99zz)' })).toBeNull();
     expect(await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'plain hello' })).toBeNull();
+  });
+
+  it('tags the chat but not the contact source for an existing customer', async () => {
+    state.tables.contacts[0].first_source_link_id = null;
+    state.tables.conversations[0].source_link_id = null;
+    expect(await attributeSource(db as never, { accountId: 'a1', contactId: 'c1', conversationId: 'cv1', text: 'scanned (ref ab23cd)' })).toBe('L1');
+    expect(state.tables.conversations[0].source_link_id).toBe('L1');
+    expect(state.tables.contacts[0].first_source_link_id).toBeNull();
   });
 });
 

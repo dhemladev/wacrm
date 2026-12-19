@@ -1132,7 +1132,7 @@ async function processMessage(
   await routeConversation(supabaseAdmin(), { accountId, conversationId: conversation.id, configId })
   // Telesure R7: "(ref <code>)" from a WhatsApp link or website widget
   // records where the chat came from (and adds the link's tag). Never throws.
-  await attributeSource(supabaseAdmin(), { accountId, contactId: contactRecord.id, conversationId: conversation.id, text: inboundText })
+  await attributeSource(supabaseAdmin(), { accountId, contactId: contactRecord.id, conversationId: conversation.id, text: inboundText, newContact: contactOutcome.wasCreated })
 
   for (const triggerType of automationTriggers) {
     await runAutomationsForTrigger({

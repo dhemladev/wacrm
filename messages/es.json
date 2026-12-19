@@ -4430,7 +4430,7 @@
     "lastDays": "Last {n} days",
     "empty": "No links or widgets yet.",
     "off": "Off",
-    "stats": "{clicks} clicks · {chats} chats · {contacts} new contacts",
+    "stats": "{clicks, plural, one {# click} other {# clicks}} · {chats, plural, one {# chat} other {# chats}} · {contacts, plural, one {# new contact} other {# new contacts}}",
     "copy": "Copy",
     "qr": "QR code",
     "edit": "Edit",
