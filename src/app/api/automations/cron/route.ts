@@ -168,5 +168,14 @@ export async function GET(request: Request) {
     console.error('[cron] AI source jobs failed', err)
   }
 
-  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled })
+  // Telesure R7: daily business snapshot and 09:00 IST staff alert.
+  let platformDaily: { snapshot: boolean; alerted: number } | null = null
+  try {
+    const { runPlatformDaily } = await import('@/lib/platform/dashboard')
+    platformDaily = await runPlatformDaily(supabaseAdmin())
+  } catch (err) {
+    console.error('[cron] platform daily failed', err)
+  }
+
+  return NextResponse.json({ processed, expired, requeued, scheduled, broadcasts, abandonedCarts, conversions, webhookEvents, crmJobs, slaAlerts, csatRequests, teamAssigned, weeklyReports, recrawled, platformDaily })
 }

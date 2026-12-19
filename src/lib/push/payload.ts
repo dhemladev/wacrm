@@ -2,7 +2,8 @@
 // Push notifications (Telesure R5 M2): pure helpers.
 // ============================================================
 
-export type PushKind = 'new_message' | 'assigned' | 'sla' | 'weekly_report' | 'test';
+/** platform_alert: Telesure staff daily alert (R7); opted out per staff member in /admin. */
+export type PushKind = 'new_message' | 'assigned' | 'sla' | 'weekly_report' | 'test' | 'platform_alert';
 
 export interface PushPayload {
   title: string;
@@ -89,7 +90,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = { new_message: true, assigned: true, sla: true, weekly_report: true };
 
 export function wants(prefs: Partial<Preferences> | null | undefined, kind: PushKind): boolean {
-  if (kind === 'test') return true;
+  if (kind === 'test' || kind === 'platform_alert') return true;
   const p = { ...DEFAULT_PREFERENCES, ...(prefs ?? {}) };
   return p[kind];
 }

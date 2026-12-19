@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
+  { href: '/admin', label: 'Business' },
   { href: '/admin/clients', label: 'Clients' },
   { href: '/admin/plans', label: 'Plans' },
   { href: '/admin/staff', label: 'Staff' },
@@ -16,7 +17,8 @@ export function AdminNav() {
   return (
     <nav className="-mb-px flex gap-5" aria-label="Admin">
       {LINKS.map((l) => {
-        const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
+        // '/admin' (Telesure R7 dashboard) is only active on itself.
+        const active = pathname === l.href || (l.href !== '/admin' && pathname.startsWith(`${l.href}/`));
         return (
           <Link
             key={l.href}
