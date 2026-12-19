@@ -40,9 +40,11 @@ import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 
 interface ContactSidebarProps {
   contact: Contact | null;
+  /** Telesure R7: shows which link or widget started this chat. */
+  conversationId?: string | null;
 }
 
-export function ContactSidebar({ contact }: ContactSidebarProps) {
+export function ContactSidebar({ contact, conversationId = null }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
   const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
@@ -229,7 +231,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 referralSource={contact.referral_source}
                 receivedAt={contact.referral_received_at}
               />
-              <SourceLinkLine contactId={contact.id} />
+              <SourceLinkLine contactId={contact.id} conversationId={conversationId} />
             </div>
           </div>
 

@@ -6,32 +6,45 @@ import { useTranslations } from 'next-intl';
 import { QrCode } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
-/** Telesure R7: the WhatsApp link or website widget a contact first came from. */
-export function SourceLinkLine({ contactId }: { contactId: string }) {
+type Names = { chat: string | null; first: string | null };
+
+/**
+ * Telesure R7: which WhatsApp link or website widget started this chat
+ * (inbox) and which one first brought the contact in.
+ */
+export function SourceLinkLine({ contactId, conversationId = null }: { contactId: string; conversationId?: string | null }) {
   const t = useTranslations('Growth');
-  const [name, setName] = useState<string | null>(null);
+  const [names, setNames] = useState<Names>({ chat: null, first: null });
 
   useEffect(() => {
     let alive = true;
-    void createClient()
-      .from('contacts')
-      .select('first_source_link_id, link:wa_links!contacts_first_source_link_id_fkey(name)')
-      .eq('id', contactId)
-      .maybeSingle()
-      .then(({ data }) => {
-        const link = (data as { link?: { name: string } | null } | null)?.link;
-        if (alive) setName(link?.name ?? null);
-      });
+    const db = createClient();
+    void Promise.all([
+      db.from('contacts').select('link:wa_links!contacts_first_source_link_id_fkey(name)').eq('id', contactId).maybeSingle(),
+      conversationId
+        ? db.from('conversations').select('link:wa_links!conversations_source_link_id_fkey(name)').eq('id', conversationId).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]).then(([contact, chat]) => {
+      const name = (r: { data: unknown }) => (r.data as { link?: { name: string } | null } | null)?.link?.name ?? null;
+      if (alive) setNames({ first: name(contact), chat: name(chat) });
+    });
     return () => {
       alive = false;
     };
-  }, [contactId]);
+  }, [contactId, conversationId]);
 
-  if (!name) return null;
+  const rows: [string, string][] = [];
+  if (names.chat) rows.push([t('chatSource'), names.chat]);
+  if (names.first && names.first !== names.chat) rows.push([t('firstSource'), names.first]);
+  if (rows.length === 0) return null;
   return (
-    <Link href="/growth" className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-      <QrCode className="size-3" />
-      {t('firstSource')}: <span className="rounded bg-muted px-1.5 py-0.5">{name}</span>
-    </Link>
+    <>
+      {rows.map(([label, name]) => (
+        <Link key={label} href="/growth" className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <QrCode className="size-3" />
+          {label}: <span className="rounded bg-muted px-1.5 py-0.5">{name}</span>
+        </Link>
+      ))}
+    </>
   );
 }
