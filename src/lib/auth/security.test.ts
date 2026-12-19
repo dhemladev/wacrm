@@ -26,7 +26,7 @@ describe('2FA routing', () => {
   });
 
   it('sends users to set up 2FA when the workspace or admin area requires it', async () => {
-    const setup = { pathname: '/settings', search: '?section=security&setup2fa=1' };
+    const setup = { pathname: '/settings', search: '?tab=security&setup2fa=1' };
     expect(await mfaRedirectFor(client({ currentLevel: 'aal1', nextLevel: 'aal1' }, { account_requires: true }), '/inbox')).toEqual(setup);
     expect(await mfaRedirectFor(client({ currentLevel: 'aal1', nextLevel: 'aal1' }, { platform_admin: true }), '/admin')).toEqual(setup);
     expect(await mfaRedirectFor(client({ currentLevel: 'aal1', nextLevel: 'aal1' }, { platform_admin: true }), '/inbox')).toBeNull();

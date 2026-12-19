@@ -62,9 +62,9 @@ export default async function AdminHome() {
         <Stat label="Waiting for activation" value={num(c.pending)} hint={`${num(c.suspended)} suspended · ${num(c.cancelled)} cancelled`} href="/admin/clients" />
         <Stat label="New this month" value={num(d.newThisMonth)} hint={`${num(d.churnedThisMonth)} lost this month`} />
         <Stat label="Renewals in 7 days" value={num(d.renewals7.count)} hint={`${inr(d.renewals7.paise)} · 30 days: ${num(d.renewals30.count)} (${inr(d.renewals30.paise)})`} />
-        <Stat label="Wallet balances" value={inr(d.walletTotalPaise)} hint={`Alert below ${inr(d.lowWalletPaise)}`} />
+        <Stat label="Wallet balances" value={inr(d.walletTotalPaise)} hint={`Alert below ${inr(d.lowWalletPaise)} (wallet-billed clients only)`} />
         <Stat
-          label="Messages this month"
+          label="Messages sent this month"
           value={num(d.usage.sent)}
           hint={`${num(d.usage.received)} received · ${num(d.usage.billable)} billable · charged ${inr(d.usage.chargesPaise)}`}
         />

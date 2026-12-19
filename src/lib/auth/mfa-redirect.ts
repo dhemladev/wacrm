@@ -24,7 +24,7 @@ export async function mfaRedirectFor(
   const { data } = await client.rpc('my_mfa_status')
   const status = (data ?? {}) as { account_requires?: boolean; platform_admin?: boolean }
   if (status.account_requires || (path.startsWith('/admin') && status.platform_admin)) {
-    return { pathname: '/settings', search: '?section=security&setup2fa=1' }
+    return { pathname: '/settings', search: '?tab=security&setup2fa=1' }
   }
   return null
 }
